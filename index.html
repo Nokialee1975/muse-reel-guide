@@ -196,7 +196,7 @@ function fillFields() {
 function renderGrid() {
   $("grid").innerHTML = THEMES.map((t, i) => `
     <div class="card ${i===selected?"sel":""}" data-i="${i}">
-      <img src="https://metaai-reel-guide-nokialee.vercel.app/Images/${gender}-${t.id}.webp" alt="${t.name}">
+      <img src="Images/${gender}-${t.id}.webp" alt="${t.name}">
       <div class="meta"><div class="name">${t.name}</div></div>
     </div>`).join("");
   $("grid").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => { selected = Number(c.dataset.i); renderGrid(); fillFields(); }));
