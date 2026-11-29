@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初心者向け｜画像・動画生成から編集まで｜生成AIインスタリール作成ガイド（Muse版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; background: #faf7f2; color: #26221d; line-height: 1.7; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 21px; line-height: 1.4; margin-bottom: 8px; }
+  .lead { font-size: 14px; color: #55504a; }
+  .appbtn { display: inline-block; margin-top: 10px; background: #26221d; color: #fff; text-decoration: none; font-size: 14px; padding: 8px 18px; border-radius: 999px; }
+  .steps { display: flex; gap: 4px; margin: 18px 0 6px; flex-wrap: wrap; align-items: center; }
+  .steps span { background: #fff; border: 1px solid #e3ddd2; border-radius: 999px; font-size: 12px; padding: 4px 10px; }
+  .steps i { color: #b3543f; font-style: normal; }
+  section { background: #fff; border: 1px solid #e3ddd2; border-radius: 14px; padding: 16px; margin-top: 16px; }
+  h2 { font-size: 17px; margin-bottom: 8px; }
+  p, li { font-size: 14px; }
+  ul { padding-left: 20px; }
+  .field { margin-top: 10px; }
+  .field label { display: block; font-size: 12px; color: #8a8172; margin-bottom: 2px; }
+  .field input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 14px; background: #fff; color: #26221d; }
+  .toggle-row { display: flex; align-items: center; gap: 10px; background: #f3efe7; border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
+  .toggle-row label { font-size: 14px; font-weight: 600; cursor: pointer; }
+  .toggle-row input { width: 20px; height: 20px; accent-color: #b3543f; }
+  .gender { display: flex; gap: 8px; margin: 10px 0 12px; }
+  .gender button { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #e3ddd2; background: #fff; font-size: 14px; cursor: pointer; color: #26221d; }
+  .gender button.on { background: #26221d; color: #fff; border-color: #26221d; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { border: 1px solid #e3ddd2; border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff; }
+  .card.sel { outline: 3px solid #b3543f; }
+  .card img { width: 100%; aspect-ratio: 9/16; object-fit: cover; display: block; }
+  .card .meta { padding: 8px 10px; }
+  .card .name { font-weight: 700; font-size: 14px; }
+  .conv { font-size: 14px; margin: 10px 0 2px; color: #b3543f; font-weight: 600; }
+  .outbox { background: #f3efe7; border-radius: 10px; padding: 12px; font-size: 14px; white-space: pre-wrap; margin-top: 10px; }
+  .btn { display: block; width: 100%; text-align: center; margin-top: 10px; padding: 11px; border-radius: 10px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; background: #b3543f; color: #fff; text-decoration: none; }
+  .btn.sub { background: #26221d; }
+  .btn.ghost { background: #fff; color: #26221d; border: 1px solid #e3ddd2; }
+  .note { font-size: 12px; color: #8a8172; margin-top: 10px; }
+  .acct { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0eadf; font-size: 14px; }
+  .acct:last-child { border-bottom: none; }
+  .acct a { color: #b3543f; text-decoration: none; font-weight: 600; }
+  footer { margin-top: 20px; font-size: 12px; color: #8a8172; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>初心者🔰向け｜画像・動画生成から編集まで｜生成AIインスタリール作成ガイド（Muse版）</h1>
+  <p class="lead">Muse に写真と指示文を渡すだけで作るインスタリール。ないけどありそうな季節の1本を、全部 Muse で。</p>
+  <a class="appbtn" href="https://muse.ai" target="_blank" rel="noopener">Muse を開く</a>
+  <div class="steps"><span>1 画像を作る</span><i>→</i><span>2 動画にする</span><i>→</i><span>3 編集して完成</span></div>
+
+  <section>
+    <h2>① 画像を作る</h2>
+    <p>🔰はじめての人へ：このガイドは、Muse への<strong>指示文を作るツール</strong>です。まず本人画像を1枚用意してください（顔が大きく、正面に近く、明るい写真。加工で作った自分のキャラクター顔でも可）。下の項目を選ぶと指示文ができます。出来た指示文をコピーして、写真と一緒に自分の Muse に貼ってください。</p>
+    <div class="field"><label>アカウント名（任意）</label><input type="text" id="f-account" placeholder="例：@your_name"></div>
+    <div class="gender">
+      <button id="g-f" class="on" type="button">女性／サムネ切替</button>
+      <button id="g-m" type="button">男性／サムネ切替</button>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="season" checked>
+      <label for="season">今の季節に合わせる</label>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="conv" id="conv-line"></p>
+    <div class="field"><label>店名</label><input type="text" id="f-shop"></div>
+    <div class="field"><label>衣装</label><input type="text" id="f-outfit"></div>
+    <div class="field"><label>髪型</label><input type="text" id="f-hair"></div>
+    <div class="field"><label>象徴アイテム1</label><input type="text" id="f-item1"></div>
+    <div class="field"><label>象徴アイテム2</label><input type="text" id="f-item2"></div>
+    <button class="btn" id="make" type="button">指示文を作成</button>
+    <div class="outbox" id="instruction">「指示文を作成」を押すと、ここに Muse への指示文が出ます。</div>
+    <button class="btn sub" id="copy-inst" type="button">指示文をコピー</button>
+    <a class="btn ghost" href="https://muse.ai" target="_blank" rel="noopener">Muse に移動（写真と一緒に貼ってください）</a>
+    <p class="note">使えるのは、自分自身の写真か、許可をもらった人の写真だけです。</p>
+  </section>
+
+  <section>
+    <h2>② 動画にする</h2>
+    <p>ここは Muse がやります。①で作った画像の中から気に入ったものを選ぶと、Muse が画像をゆっくり動かして動画にします。表情は変えず、崩れにくい動きだけを使います。</p>
+    <p class="note">元の Meta AI 版にあった「DMで送る」手順は要りません。①の指示文に動画化まで含まれています。</p>
+  </section>
+
+  <section>
+    <h2>③ 編集して完成</h2>
+    <p>編集も Muse がやります。</p>
+    <ul>
+      <li>縦型 9:16（1080×1920）・音なしでつなぐ</li>
+      <li>最後にフォローを促す画像を5秒追加</li>
+      <li>キャプション文も一緒に渡す</li>
+    </ul>
+    <p style="margin-top:8px;">あなたがやること：完成した動画を Instagram に上げて、投稿のときに好きな音源を付けるだけです。</p>
+  </section>
+
+  <section>
+    <h2>④ キャプション</h2>
+    <div class="gender">
+      <button id="cap-on" class="on" type="button">店名タグ あり</button>
+      <button id="cap-off" type="button">店名タグ なし</button>
+    </div>
+    <div class="outbox" id="caption"></div>
+    <button class="btn sub" id="copy-cap" type="button">キャプションをコピー</button>
+  </section>
+
+  <section>
+    <h2>⑤ 作者をフォロー</h2>
+    <div class="acct"><span>N @nokia_lee_ 女性モデル／AI美女</span><a href="https://www.instagram.com/nokia_lee_" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>O @okdr201 男性モデル／AI美男</span><a href="https://www.instagram.com/okdr201" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>O @okdr203 50歳趣味人</span><a href="https://www.instagram.com/okdr203" target="_blank" rel="noopener">開く</a></div>
+  </section>
+
+  <section>
+    <h2>⑥ お友達のアカウント</h2>
+    <p>載せてほしいアカウントがあれば作者に追加リクエストを送ってください。このプロジェクトに賛同いただける方はどんどん追加していきます。</p>
+    <div class="acct"><span>J @junokuno ミュージシャン</span></div>
+    <div class="acct"><span>F @footprints2306 加工師</span></div>
+    <div class="acct"><span>T @thea20200816 加工師</span></div>
+    <div class="acct"><span>N @natuha_AI_Creater 加工師</span></div>
+    <div class="acct"><span>M @minko_aiart AIアート</span></div>
+    <div class="acct"><span>S @summers_name AIモデル・新人</span></div>
+    <div class="acct"><span>M @maisondemezo 宅トレ記録</span></div>
+    <div class="acct"><span>P @pistachizaurusband ナッツ系</span></div>
+    <div class="acct"><span>N @nokkunbear 勉強垢</span></div>
+    <div class="acct"><span>M @madamclover_ バンドマン</span></div>
+  </section>
+
+  <footer>注意：本人または権利を持つ以外の画像は使用しないでください。生成画像は肖像権・著作権に配慮し、第三者の写真を無断でアップロードしないでください。</footer>
+</div>
+
+<script>
+const THEMES = [
+  { id:"01-kakigori", name:"かき氷", outfit:"水色サイケ柄ホルターネックトップス、ハイウエストデニムショーツ", item1:"オレンジvespa", item2:"かき氷", cap:"かき氷が溶ける前に家へ", sName:"ホットコーヒー", sOutfit:"クリーム色ニット＋キャメルコート", sItem1:"オレンジvespa", sItem2:"ホットコーヒー", sCap:"ホットコーヒーが冷めないうちに家へ" },
+  { id:"02-ameagari", name:"雨上がり", outfit:"白いシャツワンピース", item1:"透明傘", item2:"水たまりの反射", cap:"雨上がりの空がやけに青い", sName:"秋雨上がり", sOutfit:"トレンチコート＋ブーツ", sItem1:"傘", sItem2:"落ち葉と濡れた石畳", sCap:"秋雨が上がって、落ち葉が光る" },
+  { id:"03-mugicha", name:"麦茶", outfit:"ノースリーブワンピース", item1:"麦茶のグラス", item2:"うちわ", cap:"麦茶と縁側と、遠くの蝉", sName:"ホットほうじ茶", sOutfit:"カーディガンの重ね着", sItem1:"湯のみ", sItem2:"干し柿のある軒下", sCap:"ほうじ茶の湯気が、夕方の縁側" },
+  { id:"04-pool", name:"プール", outfit:"水着＋シャツ羽織り", item1:"浮き輪", item2:"プールサイド", cap:"プールの匂いがする夕方", sName:"冬の室内プール", sOutfit:"コートを羽織る", sItem1:"ナイトプールの灯り", sItem2:"室内プールの水面", sCap:"冬の夜の、静かなプールの灯り" },
+  { id:"05-beach", name:"ビーチ", outfit:"白ワンピース＋麦わら帽子", item1:"麦わら帽子", item2:"貝殻", cap:"波の音だけが残る時間", sName:"冬の海", sOutfit:"コート＋ニット帽＋ブーツ", sItem1:"ニット帽", sItem2:"冬の波", sCap:"冬の海は、音が澄んでいる" },
+  { id:"06-ishidan", name:"石段", outfit:"ブラウス＋ロングスカート", item1:"石段", item2:"木漏れ日", cap:"石段の途中で振り返る", sName:"紅葉の石段", sOutfit:"ロングコート", sItem1:"石段", sItem2:"紅葉と落ち葉", sCap:"紅葉の石段で振り返る" },
+  { id:"07-hanabi", name:"手花火", outfit:"浴衣", item1:"線香花火", item2:"提灯の光", cap:"線香花火、最後の火が落ちる瞬間", sName:"ランタンの灯り", sOutfit:"ニット＋コート", sItem1:"ランタン", sItem2:"キャンドルの光", sCap:"ランタンの灯りがゆれる夜" },
+  { id:"08-y2k", name:"Y2K", outfit:"Y2Kコーデ", item1:"サングラス", item2:"ポータブルCDプレーヤー", cap:"あの頃の未来の服", sName:"Y2K秋冬", sOutfit:"Y2Kのレイヤード＋ブーツ", sItem1:"サングラス", sItem2:"ポータブルCDプレーヤー", sCap:"あの頃の未来の服、秋冬版" },
+  { id:"09-engawa", name:"縁側", outfit:"夏のワンピース", item1:"風鈴", item2:"スイカ", cap:"扇風機の前でぼーっとする時間が好き", sName:"干し柿の縁側", sOutfit:"カーディガンの重ね着", sItem1:"干し柿", sItem2:"湯のみ", sCap:"干し柿と、静かな午後の縁側" },
+  { id:"10-80s", name:"80s", outfit:"80sレトロコーデ", item1:"肩パッドジャケット", item2:"カセットテープ", cap:"カセットのA面が終わるまで", sName:"80s秋冬", sOutfit:"レトロなコート＋スカーフ", sItem1:"肩パッドコート", sItem2:"カセットテープ", sCap:"カセットのA面が終わるまで、秋" },
+  { id:"11-cafe", name:"街角", outfit:"Tシャツ＋デニム", item1:"カフェの看板", item2:"自転車", cap:"街角で待ち合わせ", sName:"イルミネーションの街角", sOutfit:"コート＋マフラー", sItem1:"イルミネーション", sItem2:"自転車", sCap:"イルミネーションの街角で待ち合わせ" },
+  { id:"12-rooftop", name:"屋上", outfit:"キャミソール＋カーディガン", item1:"屋上のフェンス", item2:"青空", cap:"屋上の風が一番涼しい", sName:"夕方の屋上", sOutfit:"コート＋マフラー", sItem1:"ホットドリンクの缶", sItem2:"冬の夕景", sCap:"日没の早い屋上で、温かい缶を両手に" },
+];
+let gender = "female", selected = 0, capTag = true;
+const $ = id => document.getElementById(id);
+const seasonBox = $("season");
+
+function cur() { const t = THEMES[selected]; return seasonBox.checked
+  ? { name: t.sName, base: t.name, outfit: t.sOutfit, item1: t.sItem1, item2: t.sItem2, cap: t.sCap }
+  : { name: t.name, base: t.name, outfit: t.outfit, item1: t.item1, item2: t.item2, cap: t.cap }; }
+
+function fillFields() {
+  const c = cur();
+  $("f-shop").value = "The Alobys";
+  $("f-outfit").value = c.outfit;
+  $("f-hair").value = "維持";
+  $("f-item1").value = c.item1;
+  $("f-item2").value = c.item2;
+  $("conv-line").textContent = seasonBox.checked ? "今の季節（秋冬）では：" + c.base + " → " + c.name : "";
+  renderCaption();
+}
+function renderGrid() {
+  $("grid").innerHTML = THEMES.map((t, i) => `
+    <div class="card ${i===selected?"sel":""}" data-i="${i}">
+      <img src="https://metaai-reel-guide-nokialee.vercel.app/Images/${gender}-${t.id}.webp" alt="${t.name}">
+      <div class="meta"><div class="name">${t.name}</div></div>
+    </div>`).join("");
+  $("grid").querySelectorAll(".card").forEach(c => c.addEventListener("click", () => { selected = Number(c.dataset.i); renderGrid(); fillFields(); }));
+}
+function renderCaption() {
+  const c = cur();
+  const tag = capTag && $("f-shop").value ? "@" + $("f-shop").value.replace(/\s/g, "") + " " : "";
+  $("caption").textContent = tag + "全部AI。Museで作りました。\n" + c.cap + "\n明日も同じ季節が来る気がしてた";
+}
+$("make").addEventListener("click", () => {
+  const c = cur();
+  const acct = $("f-account").value.trim();
+  $("instruction").textContent =
+`この写真を私の顔の基準にして、インスタリールを作ってください。
+テーマ：${c.base}${seasonBox.checked ? "（今の季節に合わせて置換：" + c.name + "）" : ""}
+店名：${$("f-shop").value}／衣装：${$("f-outfit").value}／髪型：${$("f-hair").value}
+象徴アイテム：${$("f-item1").value}、${$("f-item2").value}
+${acct ? "アカウント名：" + acct + "\n" : ""}手順：顔は写真のまま全シーンで統一してください。ポーズや画角の違う画像を複数作り、気に入ったものを私に選ばせてください。選んだ画像を動画にして、縦型9:16・音なしで編集し、最後にフォローを促す画像を5秒付けて完成させてください。キャプション文も付けてください。
+仕上がりのコツ（リール分析から）：
+・画角は全身→腰上→胸上→顔アップと、少しずつ寄っていく流れにする
+・カットが無くても、ポーズと寄り具合の変化でシーンを分ける
+・「場面の要の小物」を1つ決めて全シーンに通し、最後のシーンでもう一度見せる
+・顔・服装・背景は全シーンで統一して、1本の流れにする
+・1シーンは1〜2秒、全体で15〜25秒に収める
+・締めは一番寄った笑顔にして、そこにフォローを促す画像を重ねる`;
+});
+function copyText(id, btn) {
+  const t = $(id).textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(t);
+  const old = btn.textContent; btn.textContent = "コピーしました"; setTimeout(() => btn.textContent = old, 1500);
+}
+$("copy-inst").addEventListener("click", e => copyText("instruction", e.target));
+$("copy-cap").addEventListener("click", e => copyText("caption", e.target));
+seasonBox.addEventListener("change", fillFields);
+$("f-shop").addEventListener("input", renderCaption);
+$("g-f").addEventListener("click", e => { gender = "female"; e.target.classList.add("on"); $("g-m").classList.remove("on"); renderGrid(); });
+$("g-m").addEventListener("click", e => { gender = "male"; e.target.classList.add("on"); $("g-f").classList.remove("on"); renderGrid(); });
+$("cap-on").addEventListener("click", e => { capTag = true; e.target.classList.add("on"); $("cap-off").classList.remove("on"); renderCaption(); });
+$("cap-off").addEventListener("click", e => { capTag = false; e.target.classList.add("on"); $("cap-on").classList.remove("on"); renderCaption(); });
+renderGrid(); fillFields();
+</script>
+</body>
+</html>
