@@ -56,6 +56,11 @@
     <h2>① 画像を作る</h2>
     <p>🔰はじめての人へ：このガイドは、Muse への<strong>指示文を作るツール</strong>です。まず本人画像を1枚用意してください（顔が大きく、正面に近く、明るい写真。加工で作った自分のキャラクター顔でも可）。下の項目を選ぶと指示文ができます。出来た指示文をコピーして、写真と一緒に自分の Muse に貼ってください。</p>
     <div class="field"><label>アカウント名（任意）</label><input type="text" id="f-account" placeholder="例：@your_name"></div>
+    <div class="field"><label>キャラクター設定（写真と一緒に渡す文章）</label><textarea id="f-chara" rows="6">キャラクター名：
+由来・歴史：
+見た目の特徴（顔の決めごと）：
+雰囲気・性格：</textarea></div>
+    <p class="note">写真だけだと顔がブレます。この人の由来や歴史、顔の決めごとを文章で一緒に渡すと、キャラクターとして固定されます。書いた文章は保存しておいて、次回も同じものを使ってください。</p>
     <div class="gender">
       <button id="g-f" class="on" type="button">女性／サムネ切替</button>
       <button id="g-m" type="button">男性／サムネ切替</button>
@@ -208,6 +213,9 @@ function renderCaption() {
 $("make").addEventListener("click", () => {
   const c = cur();
   const acct = $("f-account").value.trim();
+  const charaRaw = $("f-chara").value;
+  const charaFilled = charaRaw.replace(/キャラクター名：|由来・歴史：|見た目の特徴（顔の決めごと）：|雰囲気・性格：/g, "").trim();
+  const charaBlock = charaFilled ? "この人はキャラクターです。写真（顔の正本）と次の設定文（由来・歴史・特徴）の両方を正本として、キャラクターを固定してください。設定文に書かれた特徴は、写真の印象より優先してください。\n【キャラクター設定】\n" + charaRaw.trim() + "\n" : "";
   const faceTxt = acct ? `アカウント@${acct.replace('@','')}の写真の顔をそのまま正確に` : "添付した写真の顔をそのまま正確に";
   let preset = TEMPLATES[selected]
     .replace("[顔]", faceTxt)
@@ -221,6 +229,7 @@ $("make").addEventListener("click", () => {
   if (seasonBox.checked && selected === 8) { preset = preset.replaceAll("風鈴", "干し柿"); angleList = angleList.replaceAll("風鈴", "干し柿"); }
   $("instruction").textContent =
 `この写真を私の顔の基準にして、インスタリールを作ってください。
+${charaBlock}
 テーマ：${c.base}${seasonBox.checked ? "（今の季節に合わせて置換：" + c.name + "）" : ""}
 店名：${$("f-shop").value}／衣装：${$("f-outfit").value}／髪型：${$("f-hair").value}
 象徴アイテム：${$("f-item1").value}、${$("f-item2").value}
