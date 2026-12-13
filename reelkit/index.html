@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reelkit 手順書 — Museでリールを作る</title>
+<style>
+  body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#101426;color:#eef0f7;line-height:1.8}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
+  h1{font-size:28px;line-height:1.4} h2{font-size:20px;margin-top:40px;color:#d8b25c}
+  code{background:#1d2440;padding:2px 6px;border-radius:4px;font-size:14px}
+  pre{background:#171d33;padding:16px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.6}
+  .lead{color:#b9c0d8} li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>reelkit 手順書</h1>
+<p class="lead">9:16リール用モーショングラフィックス素材集（37パターン）と、
+生成済み動画へ日本語テロップ・転換・CTA・音楽を組み込むレンダラ。
+私的素材は含まれません。人物・背景・CTAバッジは、あなたが自分のMuseに
+プロンプトで作らせます。</p>
+
+<h2>1. Museに渡す一言</h2>
+<pre>この手順書とGitHubリポジトリ reelkit を読んで、
+私の素材でリールを1本作って。素材はプロンプトで生成して assets/ に置いて。</pre>
+
+<h2>2. セットアップ</h2>
+<pre>git clone &lt;リポジトリURL&gt; reelkit-repo
+cd reelkit-repo
+python3 -m pip install Pillow numpy
+python3 -m unittest discover -s tests -q</pre>
+<p>ffmpeg と Noto Sans CJK JP フォントが必要です。</p>
+
+<h2>3. 素材をプロンプトで作る</h2>
+<ul>
+<li>人物の静止画・動画: 9:16、下3分の1はテロップ用の余白、文字なし</li>
+<li>CTAバッジ: 透過PNG、黒文字版1枚（暗い背景では自動反転合成）</li>
+<li>音楽: 付属シンセ（120BPM）か自分の曲。BPMをレシピに書く</li>
+</ul>
+<p>プロンプト全文はリポジトリの <code>PROMPTS.md</code> にあります。</p>
+
+<h2>4. レシピを書いて書き出す</h2>
+<pre>python3 -m reelkit.production examples/recipe.json \
+  --out out.mp4 --contact-sheet contact.jpg --report report.json</pre>
+<p>文言・ハンドル・尺は自分のものに書き換えます。
+レポートの警告とコンタクトシートを必ず確認します。</p>
+
+<h2>5. 守るルール</h2>
+<ul>
+<li>転換・テロップは「完了／入り切る時刻」をビートに合わせる</li>
+<li>矢印の向きは進行方向に合わせる（右→左なら「&lt;」）</li>
+<li>シェブロンは両端まで不透明な素材を使う（両端透過は失敗に見える）</li>
+<li>CTAは5秒・暗転1回・顔に重ねない・不透明度92%</li>
+<li>サンプル文言のまま書き出さない</li>
+</ul>
+</main>
+</body>
+</html>

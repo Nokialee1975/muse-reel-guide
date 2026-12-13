@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+assets/*
+!assets/.gitkeep
+previews/
+catalog_showreel.mp4
+*.mp4
+!examples/*.json
+.DS_Store

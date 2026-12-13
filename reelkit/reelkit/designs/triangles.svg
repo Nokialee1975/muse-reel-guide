@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280">
+  <title>triangle_rise の三角3つ (白・紺・金)</title>
+  <polygon points="360,0 1044,794 -324,794" fill="#ffffff"/>
+  <polygon points="360,576 1044,1370 -324,1370" fill="#16213e"/>
+  <polygon points="360,1152 1044,1946 -324,1946" fill="#b8933f"/>
+</svg>

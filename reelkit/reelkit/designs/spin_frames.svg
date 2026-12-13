@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280">
+  <title>spin_frame の桃枠+白枠</title>
+  <rect x="50" y="130" width="620" height="1020" fill="#fcc480"/>
+  <rect x="76" y="156" width="568" height="41" fill="#ffffff"/>
+  <rect x="76" y="1083" width="568" height="41" fill="#ffffff"/>
+  <rect x="76" y="197" width="41" height="886" fill="#ffffff"/>
+  <rect x="603" y="197" width="41" height="886" fill="#ffffff"/>
+</svg>
