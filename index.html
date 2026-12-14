@@ -76,12 +76,29 @@
     <div class="field"><label>髪型</label><input type="text" id="f-hair"></div>
     <div class="field"><label>象徴アイテム1</label><input type="text" id="f-item1"></div>
     <div class="field"><label>象徴アイテム2</label><input type="text" id="f-item2"></div>
+    <div class="toggle-row">
+      <input type="checkbox" id="use-reelkit" checked>
+      <label for="use-reelkit">編集に reelkit を使う（テロップ・転換・CTA）</label>
+    </div>
+    <p class="note">チェックを入れると、指示文の最後に reelkit での編集手順が追加されます。外すと従来通りの指示文になります。</p>
     <button class="btn" id="make" type="button">指示文を作成</button>
     <div class="outbox" id="instruction">「指示文を作成」を押すと、ここに Muse への指示文が出ます。</div>
     <button class="btn sub" id="copy-inst" type="button">指示文をコピー</button>
     <a class="btn ghost" href="https://muse.ai" target="_blank" rel="noopener">Muse に移動（写真と一緒に貼ってください）</a>
     <p class="note">動画化も編集も指示文に含まれていて、Muse がやります。あなたがやることは、完成した動画を Instagram に上げるだけです（音源を付けたい人は、投稿のときに）。</p>
     <p class="note">使えるのは、自分自身の写真か、許可をもらった人の写真だけです。</p>
+  </section>
+
+  <section>
+    <h2>編集について（reelkit）</h2>
+    <p>動画の編集には、モーショングラフィックス素材集 <strong>reelkit</strong> を使えます。生成した動画・画像に、日本語テロップ、シーン転換、最後のCTAバッジの動きを、決まった品質で組み込むための道具です。</p>
+    <ul>
+      <li>テロップ：白い箱の字幕、横から入るタイトル</li>
+      <li>転換：シェブロン（矢印の帯）やパネルで次のシーンへ</li>
+      <li>CTA：最後の5秒、バッジが下から上がってくる。黒髪と明るい服の両方にかかっても読めるよう自動で色を切り替えます</li>
+      <li>音は今まで通り、音楽なし・実音のみです</li>
+    </ul>
+    <p class="note">使い方は指示文に含まれます。Muse がこのガイドのリポジトリから reelkit を取得して編集します。素材（人物・CTAバッジ）は指示文の中で生成します。</p>
   </section>
 
   <section>
@@ -232,7 +249,14 @@ ${angleList}
 ・動画シーンは各約1.5秒、締めのシーンは約2秒。全体は15秒前後に収める
 ・締めは一番寄った笑顔のシーンを背景に、「FOLLOW @アカウント名」のCTAを重ねて5秒見せる（CTAは顔に重ねず、下部に小さく置く）
 ・動きは被写体が主役：シーンごとに動作を決め（歩く・振り向く・手に取る・飲む仕草など）、環境の動き（湯気・反射・揺れる小物）も重ねる。カメラの寄りは補助で、ズームだけに頼らない
-・音は音楽なし。足音や環境音など、その場面で実際に鳴る音だけを入れる`;
+・音は音楽なし。足音や環境音など、その場面で実際に鳴る音だけを入れる${$("use-reelkit").checked ? `
+編集（reelkit）：
+・編集には reelkit を使ってください。https://github.com/Nokialee1975/muse-reel-guide を取得し、reelkit/SKILL.md と docs/reelkit.md を読んでから作業してください。
+・生成した動画シーンとスライドショー画像を reelkit/assets/ に置き、reelkit/examples/recipe.json をコピーして自分の文言・尺に書き換え、python3 -m reelkit.production で書き出してください。コンタクトシートとレポートの警告を必ず確認してください。
+・並びと尺は上の手順通り（シーン1→シーン2→スライドショー→シーン3→CTA 5秒、全体15秒前後）。スライドショーの切り替えは reelkit の転換（chevron_wipe / slide_panel / chevron_sweep）を使い、矢印の向きは進行方向に合わせ、シェブロンは両端まで不透明なデザインを使ってください。
+・テロップは reelkit の slide_in_title（冒頭のタイトル）と box_caption（短い字幕）を使い、顔に重ねないでください。
+・CTAは reelkit の cta_rise で、締めのシーンを背景に5秒、暗転を1回挟んでください。CTAバッジ画像はアカウント名で生成し、黒髪と明るい服の両方にかかる場合は blend: "auto"、不透明度は92%にしてください。
+・音は音楽なし・実音のみのままです。reelkit の音楽機能は使わず、元の動画の実音とシャッター音を残してください。` : ""}`;
 });
 function copyText(id, btn) {
   const t = $(id).textContent;
