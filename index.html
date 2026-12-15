@@ -20,6 +20,7 @@
   ul { padding-left: 20px; }
   .field { margin-top: 10px; }
   .field label { display: block; font-size: 12px; color: #8a8172; margin-bottom: 2px; }
+  .field select { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 14px; background: #fff; color: #26221d; }
   .field input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 14px; background: #fff; color: #26221d; }
   .toggle-row { display: flex; align-items: center; gap: 10px; background: #f3efe7; border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
   .toggle-row label { font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -81,6 +82,8 @@
       <label for="use-reelkit">編集に reelkit を使う（テロップ・転換・CTA）</label>
     </div>
     <p class="note">チェックを入れると、指示文の最後に reelkit での編集手順が追加されます。外すと従来通りの指示文になります。</p>
+    <div class="field"><label>シーンの型（任意）</label><select id="scene-type"><option value="">なし（従来通り）</option><option value="pov">POV振り向き型</option><option value="closeup">近接微動作型</option><option value="selfie">自撮り往復型</option><option value="outfit">衣装チェンジ遷移型</option><option value="handbeat">手振りビート同期型</option><option value="storyboard">絵コンテ5ショット分割型</option><option value="retro">年代小物1点型</option><option value="emotion">感情締め型</option></select></div>
+    <p class="note">型を選ぶと、指示文にその型のシーンテンプレート（秒割り・視線・髪の動き・手持ち感）が追加されます。</p>
     <button class="btn" id="make" type="button">指示文を作成</button>
     <div class="outbox" id="instruction">「指示文を作成」を押すと、ここに Muse への指示文が出ます。</div>
     <button class="btn sub" id="copy-inst" type="button">指示文をコピー</button>
@@ -98,6 +101,7 @@
       <li>CTA：最後の5秒、バッジが下から上がってくる。黒髪と明るい服の両方にかかっても読めるよう自動で色を切り替えます</li>
       <li>音は今まで通り、音楽なし・実音のみです</li>
     </ul>
+    <p>シーンの型は8つあります：POV振り向き／近接微動作／自撮り往復／衣装チェンジ遷移／手振りビート同期／絵コンテ5ショット分割／年代小物1点／感情締め。勝ち筋は「顔近接＋視線＋髪の動き＋手持ち感＋秒割り」です。</p>
     <p class="note">使い方は指示文に含まれます。Muse がこのガイドのリポジトリから reelkit を取得して編集します。素材（人物・CTAバッジ）は指示文の中で生成します。</p>
   </section>
 
@@ -212,6 +216,17 @@ function renderCaption() {
   const tag = capTag && $("f-shop").value ? "@" + $("f-shop").value.replace(/\s/g, "") + " " : "";
   $("caption").textContent = tag + "全部AI。Museで作りました。\n" + c.cap + "\n明日も同じ季節が来る気がしてた";
 }
+const SCENE_TYPES = {
+  pov: "POV振り向き型：0-1秒 後ろ姿で歩く／1-2秒 肩越しに振り向く／2-3秒 カメラ目線で微笑む。カメラは相手の目線（POV）、顔は画面の40〜50%、髪が振り向きで揺れる、手持ち感のあるわずかな揺れ。",
+  closeup: "近接微動作型：0-1秒 目を伏せる／1-2秒 ゆっくり視線を上げる／2-3秒 瞬きして小さく微笑む。顔近接で画面の55〜65%、頭はわずかに傾け、視線の移動と瞬きと髪の細い揺れだけの微動作。",
+  selfie: "自撮り往復型：0-2秒 歩きながら自撮り／2-3秒 景色へカメラを振る／3-5秒 顔に戻して笑う。腕を伸ばした自撮り距離、顔は画面の35〜45%、歩く上下動と髪の揺れ、手持ちの自然な揺れ。",
+  outfit: "衣装チェンジ遷移型：0-1.5秒 衣装Aでポーズ／手や小物で画面を覆う瞬間に切り替え／1.5-3秒 衣装Bで同じポーズ。切り替え前後で体勢・頭の角度・顔の割合をそろえ、顔と髪型は変えない。",
+  handbeat: "手振りビート同期型：0.5秒ごとに手振り・指差し・手拍子を1動作、動作の終わりにカット。顔は画面の40〜50%、視線はカメラ、手は顔に重ねず画面下〜横で大きく振る。音は実音のみ。",
+  storyboard: "絵コンテ5ショット分割型：各1〜1.5秒×5ショット：全身→腰上→胸上→顔近接→締めの笑顔。顔・服装・背景・小物は全ショットで統一し、要の小物を最後にもう一度見せる。",
+  retro: "年代小物1点型：0-2秒 年代小物（カセット・フィルムカメラ等）を使う動作／2-3秒 カメラ目線で締める。年代感は小物1点だけ、服装と背景は今のもの。顔は画面の45〜55%、小物は顔に重ねない。",
+  emotion: "感情締め型：0-2秒 景色や小物を見る／2-3秒 振り向いて感情の表情（ほっとした笑顔・照れ笑い等）。締めは一番寄った顔で画面の50〜60%、視線は最後にカメラへ。CTAの背景に使える構図。"
+};
+const SCENE_COMMON = "共通：画像参照は顔マスター関連のみ（4枚セット＋一番近いセル、セル最後）。髪型・髪色・服装・小物は文章指定でセルから引き継がない。そばかす最小限、まつ毛・アイライン・鼻・口は忠実再現。9:16、体の体勢／頭の角度／視線／顔の割合・構図／体の向き／小物の位置を必ず書く。";
 $("make").addEventListener("click", () => {
   const c = cur();
   const acct = $("f-account").value.trim();
@@ -256,7 +271,10 @@ ${angleList}
 ・並びと尺は上の手順通り（シーン1→シーン2→スライドショー→シーン3→CTA 5秒、全体15秒前後）。スライドショーの切り替えは reelkit の転換（chevron_wipe / slide_panel / chevron_sweep）を使い、矢印の向きは進行方向に合わせ、シェブロンは両端まで不透明なデザインを使ってください。
 ・テロップは reelkit の slide_in_title（冒頭のタイトル）と box_caption（短い字幕）を使い、顔に重ねないでください。
 ・CTAは reelkit の cta_rise で、締めのシーンを背景に5秒、暗転を1回挟んでください。CTAバッジ画像はアカウント名で生成し、黒髪と明るい服の両方にかかる場合は blend: "auto"、不透明度は92%にしてください。
-・音は音楽なし・実音のみのままです。reelkit の音楽機能は使わず、元の動画の実音とシャッター音を残してください。` : ""}`;
+・音は音楽なし・実音のみのままです。reelkit の音楽機能は使わず、元の動画の実音とシャッター音を残してください。` : ""}${$("scene-type").value ? `
+シーンの型：
+・${SCENE_TYPES[$("scene-type").value]}
+・${SCENE_COMMON}` : ""}`;
 });
 function copyText(id, btn) {
   const t = $(id).textContent;

@@ -45,3 +45,13 @@ python3 -m reelkit.production examples/recipe.json \
 - パターン仕分け: A12（優先）/ B16（必要時）/ C9（保管）。
   実制作の核P0は box_caption、slide_in_title、chevron_wipe、slide_panel、
   chevron_sweep、triangle_rise（CTA上昇）、end_card。
+
+## シーンの型（8型）
+
+素材生成のシーンプロンプトは `reelkit/PROMPTS.md` の8型から選ぶ：
+POV振り向き／近接微動作／自撮り往復／衣装チェンジ遷移／手振りビート同期／
+絵コンテ5ショット分割／年代小物1点／感情締め。
+勝ち筋は「顔近接＋視線＋髪の動き＋手持ち感＋秒割り」。
+画像参照は顔マスター関連のみ（4枚セット＋一番近いセル、セル最後）、
+髪型・服装・小物は文章指定でセルから引き継がない、そばかす最小限、9:16。
+音は音楽なし・実音のみ。
