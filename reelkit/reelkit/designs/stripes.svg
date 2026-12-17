@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520">
+  <title>stripe_flip の横縞バー4本 (黄・黒)</title>
+  <rect x="0" y="0" width="720" height="130" fill="#f7b300"/>
+  <rect x="0" y="130" width="720" height="130" fill="#212121"/>
+  <rect x="0" y="260" width="720" height="130" fill="#f7b300"/>
+  <rect x="0" y="390" width="720" height="130" fill="#212121"/>
+</svg>

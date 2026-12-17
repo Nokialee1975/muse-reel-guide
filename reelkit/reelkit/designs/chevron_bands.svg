@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1444">
+  <title>chevron_wipe のシェブロン帯3つ (紺・金・白)</title>
+  <polygon points="0,0 720,0 720,448 360,548 0,448" fill="#16213e"/>
+  <polygon points="0,448 360,548 720,448 720,896 360,996 0,896" fill="#b8933f"/>
+  <polygon points="0,896 360,996 720,896 720,1344 360,1444 0,1344" fill="#ffffff"/>
+</svg>
