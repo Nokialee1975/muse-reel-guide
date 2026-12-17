@@ -21,19 +21,20 @@
   .field { margin-top: 10px; }
   .field label { display: block; font-size: 12px; color: #8a8172; margin-bottom: 2px; }
   .field select { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 14px; background: #fff; color: #26221d; }
-  .field input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 14px; background: #fff; color: #26221d; }
+  .field input[type="text"], .field textarea { width: 100%; padding: 9px 10px; border: 1px solid #e3ddd2; border-radius: 10px; font-size: 16px; font-family: inherit; line-height: 1.6; background: #fff; color: #26221d; }
+  .field textarea { resize: vertical; }
   .toggle-row { display: flex; align-items: center; gap: 10px; background: #f3efe7; border-radius: 10px; padding: 10px 12px; margin: 12px 0 4px; }
   .toggle-row label { font-size: 14px; font-weight: 600; cursor: pointer; }
   .toggle-row input { width: 20px; height: 20px; accent-color: #b3543f; }
   .gender { display: flex; gap: 8px; margin: 10px 0 12px; }
   .gender button { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #e3ddd2; background: #fff; font-size: 14px; cursor: pointer; color: #26221d; }
   .gender button.on { background: #26221d; color: #fff; border-color: #26221d; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
   .card { border: 1px solid #e3ddd2; border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff; }
   .card.sel { outline: 3px solid #b3543f; }
-  .card img { width: 100%; aspect-ratio: 9/16; object-fit: cover; display: block; }
-  .card .meta { padding: 8px 10px; }
-  .card .name { font-weight: 700; font-size: 14px; }
+  .card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; }
+  .card .meta { padding: 6px 8px; }
+  .card .name { font-weight: 700; font-size: 13px; }
   .conv { font-size: 14px; margin: 10px 0 2px; color: #b3543f; font-weight: 600; }
   .outbox { background: #f3efe7; border-radius: 10px; padding: 12px; font-size: 14px; white-space: pre-wrap; margin-top: 10px; }
   .btn { display: block; width: 100%; text-align: center; margin-top: 10px; padding: 11px; border-radius: 10px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; background: #b3543f; color: #fff; text-decoration: none; }
@@ -54,17 +55,18 @@
   <div class="steps"><span>指示文を作る</span><i>→</i><span>Muse に貼る</span><i>→</i><span>完成</span></div>
 
   <section>
-    <h2>① 画像を作る</h2>
+    <h2>① 指示文を作る</h2>
     <p>🔰はじめての人へ：このガイドは、Muse への<strong>指示文を作るツール</strong>です。まず本人画像を1枚用意してください（顔が大きく、正面に近く、明るい写真。加工で作った自分のキャラクター顔でも可）。下の項目を選ぶと指示文ができます。出来た指示文をコピーして、写真と一緒に自分の Muse に貼ってください。</p>
     <div class="field"><label>アカウント名（任意）</label><input type="text" id="f-account" placeholder="例：@your_name"></div>
     <div class="field"><label>キャラクター設定（写真と一緒に渡す文章）</label><textarea id="f-chara" rows="6">キャラクター名：
 由来・歴史：
 見た目の特徴（顔の決めごと）：
 雰囲気・性格：</textarea></div>
-    <p class="note">写真だけだと顔がブレます。この人の由来や歴史、顔の決めごとを文章で一緒に渡すと、キャラクターとして固定されます。書いた文章は保存しておいて、次回も同じものを使ってください。</p>
+    <p class="note">写真だけだと顔がブレます。この人の由来や歴史、顔の決めごとを文章で一緒に渡すと、キャラクターとして固定されます。入力内容はこの端末に自動保存され、次回開いたときもそのまま使えます。</p>
+    <div class="field"><label>モデルの性別（テーマのサムネイルが切り替わります）</label></div>
     <div class="gender">
-      <button id="g-f" class="on" type="button">女性／サムネ切替</button>
-      <button id="g-m" type="button">男性／サムネ切替</button>
+      <button id="g-f" class="on" type="button">女性</button>
+      <button id="g-m" type="button">男性</button>
     </div>
     <div class="grid" id="grid"></div>
     <div class="toggle-row">
@@ -84,6 +86,7 @@
     <p class="note">チェックを入れると、指示文の最後に reelkit での編集手順が追加されます。外すと従来通りの指示文になります。</p>
     <div class="field"><label>シーンの型（任意）</label><select id="scene-type"><option value="">なし（従来通り）</option><option value="pov">POV振り向き型</option><option value="closeup">近接微動作型</option><option value="selfie">自撮り往復型</option><option value="outfit">衣装チェンジ遷移型</option><option value="handbeat">手振りビート同期型</option><option value="storyboard">絵コンテ5ショット分割型</option><option value="retro">年代小物1点型</option><option value="emotion">感情締め型</option></select></div>
     <p class="note">型を選ぶと、指示文にその型のシーンテンプレート（秒割り・視線・髪の動き・手持ち感）が追加されます。</p>
+    <p class="conv" id="sel-line"></p>
     <button class="btn" id="make" type="button">指示文を作成</button>
     <div class="outbox" id="instruction">「指示文を作成」を押すと、ここに Muse への指示文が出ます。</div>
     <button class="btn sub" id="copy-inst" type="button">指示文をコピー</button>
@@ -125,16 +128,16 @@
   <section>
     <h2>④ お友達のアカウント</h2>
     <p>載せてほしいアカウントがあれば作者に追加リクエストを送ってください。このプロジェクトに賛同いただける方はどんどん追加していきます。</p>
-    <div class="acct"><span>J @junokuno ミュージシャン</span></div>
-    <div class="acct"><span>F @footprints2306 加工師</span></div>
-    <div class="acct"><span>T @thea20200816 加工師</span></div>
-    <div class="acct"><span>N @natuha_AI_Creater 加工師</span></div>
-    <div class="acct"><span>M @minko_aiart AIアート</span></div>
-    <div class="acct"><span>S @summers_name AIモデル・新人</span></div>
-    <div class="acct"><span>M @maisondemezo 宅トレ記録</span></div>
-    <div class="acct"><span>P @pistachizaurusband ナッツ系</span></div>
-    <div class="acct"><span>N @nokkunbear 勉強垢</span></div>
-    <div class="acct"><span>M @madamclover_ バンドマン</span></div>
+    <div class="acct"><span>J @junokuno ミュージシャン</span><a href="https://www.instagram.com/junokuno" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>F @footprints2306 加工師</span><a href="https://www.instagram.com/footprints2306" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>T @thea20200816 加工師</span><a href="https://www.instagram.com/thea20200816" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>N @natuha_ai_create 加工師</span><a href="https://www.instagram.com/natuha_ai_create" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>M @minko_aiart AIアート</span><a href="https://www.instagram.com/minko_aiart" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>S @summers_name AIモデル・新人</span><a href="https://www.instagram.com/summers_name" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>M @maisondemezo 宅トレ記録</span><a href="https://www.instagram.com/maisondemezo" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>P @pistachisaurusband ナッツ系</span><a href="https://www.instagram.com/pistachisaurusband" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>N @nokkunbear 勉強垢</span><a href="https://www.instagram.com/nokkunbear" target="_blank" rel="noopener">開く</a></div>
+    <div class="acct"><span>M @madamclover_ バンドマン</span><a href="https://www.instagram.com/madamclover_" target="_blank" rel="noopener">開く</a></div>
   </section>
 
   <footer>注意：本人または権利を持つ以外の画像は使用しないでください。生成画像は肖像権・著作権に配慮し、第三者の写真を無断でアップロードしないでください。</footer>
@@ -193,14 +196,20 @@ function cur() { const t = THEMES[selected]; return seasonBox.checked
   ? { name: t.sName, base: t.name, outfit: t.sOutfit, item1: t.sItem1, item2: t.sItem2, cap: t.sCap }
   : { name: t.name, base: t.name, outfit: t.outfit, item1: t.item1, item2: t.item2, cap: t.cap }; }
 
+// 手で直した欄は、テーマや季節を切り替えても上書きしない
+const touched = {};
+["f-shop", "f-outfit", "f-hair", "f-item1", "f-item2"].forEach(id =>
+  $(id).addEventListener("input", () => touched[id] = true));
 function fillFields() {
   const c = cur();
-  $("f-shop").value = "The Alobys";
-  $("f-outfit").value = c.outfit;
-  $("f-hair").value = "維持";
-  $("f-item1").value = c.item1;
-  $("f-item2").value = c.item2;
+  const set = (id, v) => { if (!touched[id]) $(id).value = v; };
+  set("f-shop", "The Alobys");
+  set("f-outfit", c.outfit);
+  set("f-hair", "維持");
+  set("f-item1", c.item1);
+  set("f-item2", c.item2);
   $("conv-line").textContent = seasonBox.checked ? "今の季節（秋冬）では：" + c.base + " → " + c.name : "";
+  $("sel-line").textContent = "選択中：" + c.base + (seasonBox.checked ? "（今の季節では" + c.name + "）" : "");
   renderCaption();
 }
 function renderGrid() {
@@ -289,7 +298,44 @@ $("g-f").addEventListener("click", e => { gender = "female"; e.target.classList.
 $("g-m").addEventListener("click", e => { gender = "male"; e.target.classList.add("on"); $("g-f").classList.remove("on"); renderGrid(); });
 $("cap-on").addEventListener("click", e => { capTag = true; e.target.classList.add("on"); $("cap-off").classList.remove("on"); renderCaption(); });
 $("cap-off").addEventListener("click", e => { capTag = false; e.target.classList.add("on"); $("cap-on").classList.remove("on"); renderCaption(); });
-renderGrid(); fillFields();
+// 入力の自動保存（この端末のブラウザに保存）
+const SAVE_KEY = "muse-reel-guide-v1";
+const SAVE_FIELDS = ["f-account", "f-chara", "f-shop", "f-outfit", "f-hair", "f-item1", "f-item2"];
+function saveState() {
+  try {
+    const st = { gender, selected, capTag, season: seasonBox.checked,
+      useReelkit: $("use-reelkit").checked, sceneType: $("scene-type").value };
+    SAVE_FIELDS.forEach(id => st[id] = $(id).value);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(st));
+  } catch (e) {}
+}
+function restoreState() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) {}
+  if (!st) { renderGrid(); fillFields(); return; }
+  if (st.gender === "male" || st.gender === "female") gender = st.gender;
+  if (Number.isInteger(st.selected) && THEMES[st.selected]) selected = st.selected;
+  if (typeof st.capTag === "boolean") capTag = st.capTag;
+  if (typeof st.season === "boolean") seasonBox.checked = st.season;
+  if (typeof st.useReelkit === "boolean") $("use-reelkit").checked = st.useReelkit;
+  if (typeof st.sceneType === "string") $("scene-type").value = st.sceneType;
+  $("g-f").classList.toggle("on", gender === "female");
+  $("g-m").classList.toggle("on", gender === "male");
+  $("cap-on").classList.toggle("on", capTag);
+  $("cap-off").classList.toggle("on", !capTag);
+  renderGrid(); fillFields();
+  const defaults = {};
+  SAVE_FIELDS.forEach(id => defaults[id] = $(id).value);
+  SAVE_FIELDS.forEach(id => { if (typeof st[id] === "string") $(id).value = st[id]; });
+  // 復元した値が初期値と違う欄は、手直し済みとして扱う
+  ["f-shop", "f-outfit", "f-hair", "f-item1", "f-item2"].forEach(id => {
+    if ($(id).value !== defaults[id]) touched[id] = true;
+  });
+  renderCaption();
+}
+["input", "change", "click"].forEach(ev =>
+  document.addEventListener(ev, () => setTimeout(saveState, 0)));
+restoreState();
 </script>
 </body>
 </html>
