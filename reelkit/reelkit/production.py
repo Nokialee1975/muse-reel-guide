@@ -40,12 +40,13 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
-from .core import clamp01, ease_in_out, ease_out_cubic, font_path
+from .core import JP_FONTS, clamp01, ease_in_out, ease_out_cubic, font_path, jp_font_path
 from .svg_io import load_svg_layer
 
-JP_SANS = "Noto Sans CJK JP:style=Regular"
-JP_SANS_BOLD = "Noto Sans CJK JP:style=Bold"
-JP_SERIF_BOLD = "Noto Serif CJK JP:style=Bold"
+# 日本語フォント6択（core.JP_FONTS）。デフォルトは1 zen_maru_black。
+JP_SANS = "zen_maru_black"
+JP_SANS_BOLD = "zen_maru_black"
+JP_SERIF_BOLD = "shippori_mincho"
 
 NAVY = (22, 33, 62, 255)
 GOLD = (184, 147, 63, 255)
@@ -261,8 +262,14 @@ def timeline_starts(recipe: dict[str, Any]) -> tuple[list[float], float]:
 
 # ---- 日本語テキスト ----
 
-def _font(query: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(font_path(query), int(size))
+def _font(query, size: int) -> ImageFont.FreeTypeFont:
+    # query は JP_FONTS のキー名・番号(1-6)、ファイルパス、fc-match クエリのいずれか
+    if isinstance(query, int) or str(query) in JP_FONTS or str(query).isdigit():
+        return ImageFont.truetype(jp_font_path(query), int(size))
+    import os
+    if os.path.exists(str(query)):
+        return ImageFont.truetype(str(query), int(size))
+    return ImageFont.truetype(font_path(str(query)), int(size))
 
 
 def wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont,
@@ -973,7 +980,7 @@ def make_contact_sheet(video_path: str | Path, times: list[float],
     sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
     try:
-        font = ImageFont.truetype(font_path(JP_SANS_BOLD), 19)
+        font = _font(JP_SANS_BOLD, 19)
     except Exception:
         font = ImageFont.load_default()
     for i, thumb in enumerate(thumbs):

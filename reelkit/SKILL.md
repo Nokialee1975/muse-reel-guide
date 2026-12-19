@@ -33,8 +33,21 @@ python3 -m reelkit.production examples/recipe.json \
 - 矢印の向きは進行方向に合わせる（右→左なら「<」）。
 - シェブロンは両端まで不透明な `reelkit/designs/chevron_bands.svg` を使う。
   両端透過は素材失敗に見える。
+- 文字・パネル・CTAは顔に被せない。配置前に `reelkit/face_guard.py` で
+  顔範囲を検出し（InsightFace buffalo_l、動画は代表フレームの和集合）、
+  マージン込みの顔範囲と重ならない位置に置く。`safe_text_zone()` の
+  範囲内に収め、`overlaps_face()` で重なりがないことを確認してから書き出す。
+  顔が検出できない場合は下部30%の帯に置く。
 - CTAは5秒、暗転1回（0.5秒アウト＋0.5秒イン）、顔に重ねない、不透明度92%。
   黒髪と明るい服の両方にかかる場合は `blend: "auto"`。
+- 日本語フォントは6択（2026-12-19決定、`assets/fonts/`に同梱）。
+  デフォルトは1。レシピの `"font"` に番号かキー名で指定する。
+  1 zen_maru_black（Zen Maru Gothic Black・丸ゴ太）/
+  2 rocknroll（RocknRoll One・ポップ太）/
+  3 yusei_magic（Yusei Magic・手書きポップ）/
+  4 kaisei_decol（Kaisei Decol Bold・明朝装飾）/
+  5 shippori_mincho（Shippori Mincho Bold・しっぽり明朝）/
+  6 zen_kurenaido（Zen Kurenaido・手書き）
 - サンプル文言・色は必ずユーザーのものに置き換える。
 - パターンの仕分け: A12（優先）/ B16（必要時）/ C9（保管）。
   実制作の核P0は box_caption、slide_in_title、chevron_wipe、slide_panel、

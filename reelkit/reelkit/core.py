@@ -30,6 +30,34 @@ BLACK = (0, 0, 0, 255)
 SANS_QUERY = "Liberation Sans:style=Regular"
 SERIF_BOLD_QUERY = "Liberation Serif:style=Bold"
 
+# 日本語フォント6択（2026-12-19 あきのり決定。デフォルトは1）
+# 実体は assets/fonts/ に同梱。レシピの "font" にキー名か番号で指定できる。
+_FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "assets", "fonts")
+JP_FONTS = {
+    "zen_maru_black": "ZenMaruGothic-Black.ttf",      # 1 丸ゴ太（デフォルト）
+    "rocknroll": "RocknRollOne-Regular.ttf",          # 2 ポップ太
+    "yusei_magic": "YuseiMagic-Regular.ttf",          # 3 手書きポップ
+    "kaisei_decol": "KaiseiDecol-Bold.ttf",           # 4 明朝装飾
+    "shippori_mincho": "ShipporiMincho-Bold.ttf",     # 5 しっぽり明朝
+    "zen_kurenaido": "ZenKurenaido-Regular.ttf",      # 6 手書き
+}
+JP_FONT_DEFAULT = "zen_maru_black"
+
+
+def jp_font_path(name=None):
+    """日本語フォントのパス。name はキー名・番号(1-6)・None(デフォルト)。"""
+    keys = list(JP_FONTS)
+    if name is None:
+        key = JP_FONT_DEFAULT
+    elif isinstance(name, int) or (isinstance(name, str) and name.isdigit()):
+        key = keys[int(name) - 1]
+    else:
+        key = str(name)
+    if key not in JP_FONTS:
+        raise ValueError(f"未知の日本語フォント: {name!r}（選択肢: {keys}）")
+    return os.path.join(_FONT_DIR, JP_FONTS[key])
+
 _font_path_cache = {}
 
 

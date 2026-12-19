@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 assets/*
 !assets/.gitkeep
+!assets/fonts/
+!assets/fonts/*.md
+!assets/fonts/*.py
 previews/
 catalog_showreel.mp4
 *.mp4
