@@ -48,6 +48,15 @@ python3 -m reelkit.production examples/recipe.json \
   4 kaisei_decol（Kaisei Decol Bold・明朝装飾）/
   5 shippori_mincho（Shippori Mincho Bold・しっぽり明朝）/
   6 zen_kurenaido（Zen Kurenaido・手書き）
+- ナレーション付きは先にナレーションを作り、発話タイミングにシーン尺を
+  合わせる（2026-12-19、あるの提案）。動画を後からスロー／早回しして
+  尺を合わせない。`reelkit/narration.py` が台本を文に分け、文ごとに
+  Muse TTS（`tts speak --language ja`）で生成して発話秒数を測り、
+  シーン尺＝発話＋前0.2秒・後0.35秒のパッドでレシピの duration と
+  テロップ（box_caption、文言はナレーションと同一）を割り当て、
+  ナレーション音声を1本に混ぜる。1シーン1文でそろえる。
+  `python3 -m reelkit.narration apply recipe.json --text '文1。文2。'
+  --out recipe_narrated.json --audio narration.mp3`
 - サンプル文言・色は必ずユーザーのものに置き換える。
 - パターンの仕分け: A12（優先）/ B16（必要時）/ C9（保管）。
   実制作の核P0は box_caption、slide_in_title、chevron_wipe、slide_panel、
