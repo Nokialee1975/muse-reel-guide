@@ -10,6 +10,7 @@
 git clone https://github.com/Nokialee1975/muse-reel-guide.git
 cd muse-reel-guide/reelkit
 python3 -m pip install Pillow numpy   # ffmpeg と Noto Sans CJK JP も必要
+python3 assets/fonts/fetch_fonts.py   # 日本語フォント6書体を取得（各SIL OFL 1.1）
 python3 -m unittest discover -s tests -q   # 12件通ることを確認
 ```
 
@@ -40,7 +41,8 @@ python3 -m reelkit.production examples/recipe.json \
   顔が検出できない場合は下部30%の帯に置く。
 - CTAは5秒、暗転1回（0.5秒アウト＋0.5秒イン）、顔に重ねない、不透明度92%。
   黒髪と明るい服の両方にかかる場合は `blend: "auto"`。
-- 日本語フォントは6択（2026-12-19決定、`assets/fonts/`に同梱）。
+- 日本語フォントは6択（2026-12-19決定）。ttf本体は同梱していないので、
+  セットアップで `assets/fonts/fetch_fonts.py` を実行して取得する。
   デフォルトは1。レシピの `"font"` に番号かキー名で指定する。
   1 zen_maru_black（Zen Maru Gothic Black・丸ゴ太）/
   2 rocknroll（RocknRoll One・ポップ太）/
