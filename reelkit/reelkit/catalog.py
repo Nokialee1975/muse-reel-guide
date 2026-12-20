@@ -22,6 +22,7 @@ from . import (
     text_fill_flip, band_shrink, frame_flash,
     rainbow_lyric, brush_word, ink_bleed, ink_clouds, film_grain,
     flow_field, flow_field_animated,
+    bounce_lines, word_switch_icon, logo_gather,
 )
 from .boosted import (PINK, LAVENDER, SKY, GYM_YELLOW, GYM_NAVY,
                       GLOW_TAN, GLOW_TEAL, GLOW_YELLOW, panel_scene,
@@ -288,6 +289,21 @@ def main():
     print("43 film_grain ...")
     film_grain(p("43_film_grain.mp4"), duration=3.0, fade_out=False)
     made.append("43_film_grain.mp4")
+
+    # 44. 大きな文字が1行ずつ弾んで登場 (モーショングラフィックス)
+    print("44 bounce_lines ...")
+    bounce_lines(p("44_bounce_lines.mp4"), duration=3.0)
+    made.append("44_bounce_lines.mp4")
+
+    # 45. 言葉が切り替わりアイコンが描かれる (モーショングラフィックス)
+    print("45 word_switch_icon ...")
+    word_switch_icon(p("45_word_switch_icon.mp4"), duration=4.0)
+    made.append("45_word_switch_icon.mp4")
+
+    # 46. 文字が中央に集まってロゴ風に静止 (モーショングラフィックス)
+    print("46 logo_gather ...")
+    logo_gather(p("46_logo_gather.mp4"), duration=4.0)
+    made.append("46_logo_gather.mp4")
 
     # ショーリールに連結
     print("showreel ...")

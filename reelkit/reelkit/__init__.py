@@ -21,12 +21,16 @@ from .lyrics import (
     rainbow_lyric, brush_word, ink_bleed, ink_clouds, film_grain,
     LYRIC_BG, LYRIC_RED, LYRIC_WHITE, LYRIC_PAPER, LYRIC_BLOT, LYRIC_INK,
 )
+from .motion_graphics import (
+    THEMES, bounce_lines, word_switch_icon, logo_gather,
+    motion_graphics_reel, cue_sheet,
+)
 from .svg_io import (
     load_svg_layer, export_default_designs, default_design_path,
     DESIGN_DEFAULTS,
 )
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 __all__ = [
     "W", "H", "FPS", "DEFAULT_BG", "NAVY", "GOLD", "WHITE",
@@ -47,6 +51,8 @@ __all__ = [
     "LYRIC_BG", "LYRIC_RED", "LYRIC_WHITE", "LYRIC_PAPER", "LYRIC_BLOT",
     "LYRIC_INK",
     "flow_field", "flow_field_animated", "SUNSET_STOPS",
+    "THEMES", "bounce_lines", "word_switch_icon", "logo_gather",
+    "motion_graphics_reel", "cue_sheet",
     "load_svg_layer", "export_default_designs", "default_design_path",
     "DESIGN_DEFAULTS",
     "RecipeError", "render_recipe", "validate_recipe",
