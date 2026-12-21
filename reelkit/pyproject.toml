@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reelkit"
-version = "0.16.0"
+version = "0.37.0"
 description = "9:16 reel motion-graphics pattern library + production timeline renderer"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=10", "numpy>=1.26"]

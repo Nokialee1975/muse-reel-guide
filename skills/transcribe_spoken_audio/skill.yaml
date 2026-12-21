@@ -1,0 +1,26 @@
+name: transcribe_spoken_audio
+title: Transcribe Spoken Audio
+description: Turn published podcast or reel audio into corrected transcripts and per-episode summaries with local faster-whisper, a pilot-first quality gate, and safe credential handling.
+category: Media
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-d665298a-74a9-ed50-d5b6-086b6e60e3fb
+  - message:assistant-msg-d475d646-ad3f-4937-218c-ecb45528a5c4
+  - message:5b25739c-bac4-4a32-aa19-451f259c8b02
+  - message:assistant-msg-6b268e57-2f4d-fe46-fadf-7642b5d19e10
+  - message:assistant-msg-2faf74be-f6f1-4a09-a097-139a22199c43
+  - message:35aed7fc-2a73-4fca-a06c-1e3f20f85314
+  - workspace/nokipedia/reels/batch_reels.py
+  - work_id:7310ba59-eca0-4b75-b7f3-7761046bf6ac
+  measurement:
+    proxy_metric_id: transcription_batch_success_rate
+    success_criterion: 'Over the 30-day window, transcription batches that used the skill complete at or above the pre-publish baseline (the 2026-10-23 batches ran with zero failed items) with no manual rescue of a failure class the skill covers: capture route selection, output-limit aborts, cookie handling, or the proper-noun correction pass. Fewer than two transcription batches in the window makes the verdict inconclusive and the skill stays.'
+    window_days: 30
+  needs_review: false
+  rationale: 'The same spoken-audio transcription pipeline ran at least four times in the evidence window and each run relearned the same lessons. The RSS-audio route succeeded for 壁打ち洞窟 EP10 (22m21s, about 5.5 min compute, 6,141 chars) at message:assistant-msg-d665298a-74a9-ed50-d5b6-086b6e60e3fb; the EP1 to EP9 plus EP11 batch completed with zero failures on 2026-10-23T03:09:26; 隣の洞窟 Day4 to Day8 were transcribed the same way; and the 24 Instagram reels were downloaded and transcribed by 18:16 JST the same day. Each run rediscovered the same pitfalls: anonymous Instagram download returns 403 so a user-supplied Netscape-format cookies.txt was needed (message:35aed7fc-2a73-4fca-a06c-1e3f20f85314), with the credential scoped to instagram.com, never echoed, and deleted the same day (MEMORY.md); the first long-format attempt hit the output limit and had to switch to chunked writing (message:assistant-msg-6b268e57-2f4d-fe46-fadf-7642b5d19e10), the same failure class as the truncated subagent output in work_id 7310ba59-eca0-4b75-b7f3-7761046bf6ac; proper nouns needed a correction pass, e.g. whisper misheard 一念 as 1年 and the episode title plus the in-episode ''one year janai yo'' cue fixed it (message:assistant-msg-2faf74be-f6f1-4a09-a097-139a22199c43); and EP1 was formatted as a 3-piece pilot for user approval before mass production (message:assistant-msg-d475d646-ad3f-4937-218c-ecb45528a5c4, approved at message:5b25739c-bac4-4a32-aa19-451f259c8b02). The working pipeline is verified in workspace/nokipedia/reels/batch_reels.py (yt-dlp with --cookies, ffmpeg to 16kHz mono wav, faster-whisper small int8 ja beam5 vad, resume on existing txt, per-item failure logging, interim file cleanup). No existing skill covers this: spoken_audio is text-to-speech, generate_podcast is episode production, meeting_follow_up is meetings. Encoding the route selection, pilot-first gate, bounded writes, credential hygiene, and correction pass as one skill stops each future batch from relearning them. The deterministic starting hypotheses (repeated_handoff_suppression for memory and relationships) were evaluated and rejected: they call for refining trigger cadence, which is a prompt or policy change this loop cannot publish, so they produce no skill or connector proposal.'
+  review_after: 2026-11-22T22:15:44.534494+00:00
+  reviewed_at: 2026-10-23T22:15:44.534494+00:00
+  run_id: sirun_4b6bf7cbcf9d4e89a0ea3f13edeb98a1

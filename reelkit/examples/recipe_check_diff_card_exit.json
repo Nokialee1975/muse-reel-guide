@@ -1,0 +1,91 @@
+{
+  "chapter_titles": {
+    "duration": 2.2,
+    "entrance_direction": "from_bottom",
+    "exit_direction": "to_bottom",
+    "exit_sfx": true,
+    "sfx": true
+  },
+  "name": "再点検差分と札の退出swishの作例（素材不要、solidのみ）",
+  "output": {
+    "fps": 30,
+    "height": 1280,
+    "width": 720
+  },
+  "segments": [
+    {
+      "chapter": "顔",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 4.2,
+      "overlays": [
+        {
+          "duration": 1.3,
+          "keywords": [
+            "218セル"
+          ],
+          "start": 0.7,
+          "style": "highlight",
+          "text": "顔系列マスターは218セルまで増えました。",
+          "type": "keyword_caption"
+        },
+        {
+          "duration": 1.2,
+          "entrance_direction": "from_top",
+          "exit_direction": "to_top",
+          "exit_sfx": true,
+          "name": "ノキア・リー",
+          "sfx": true,
+          "start": 2.4,
+          "sub": "AIキャラクター",
+          "type": "lower_third"
+        }
+      ],
+      "transition": {
+        "direction": "up",
+        "duration": 0.5,
+        "type": "chevron_wipe"
+      },
+      "type": "solid"
+    },
+    {
+      "chapter": "直す",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 4.2,
+      "overlays": [
+        {
+          "duration": 2.0,
+          "keywords": [
+            "確かめる"
+          ],
+          "start": 0.9,
+          "style": "highlight",
+          "text": "直して、生成して、確かめる。",
+          "type": "keyword_caption"
+        }
+      ],
+      "transition": {
+        "direction": "down",
+        "duration": 0.5,
+        "type": "chevron_wipe"
+      },
+      "type": "solid"
+    },
+    {
+      "duration": 4.0,
+      "handle": "@nokia_lee_",
+      "loop_period": 4.0,
+      "style": "loop",
+      "subtitle": "ちなみに、全部AIです。",
+      "title": "Nokia Lee",
+      "type": "end_card"
+    }
+  ]
+}

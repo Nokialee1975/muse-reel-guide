@@ -1,0 +1,119 @@
+{
+  "name": "注釈scratchの面・圧力とラウドネス窓比較の作例（素材不要、solidのみ）",
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30
+  },
+  "segments": [
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "chapter": "顔",
+      "duration": 4.6,
+      "overlays": [
+        {
+          "type": "keyword_caption",
+          "text": "顔系列マスターは218セルまで増えました。",
+          "keywords": [
+            "218セル"
+          ],
+          "style": "highlight",
+          "start": 0.7,
+          "duration": 3.4
+        },
+        {
+          "type": "annotation",
+          "mark": "underline",
+          "target_from": {
+            "type": "keyword_caption",
+            "sync": true
+          },
+          "target_part": "keyword",
+          "duration": 1.8,
+          "draw_duration": 0.45,
+          "exit_style": "erase",
+          "exit_sfx": {
+            "kind": "scratch",
+            "surface": "marker",
+            "pressure": 0.6
+          },
+          "sfx": {
+            "kind": "scratch",
+            "surface": "marker",
+            "pressure": 0.8
+          }
+        }
+      ],
+      "transition": {
+        "type": "chevron_wipe",
+        "direction": "up",
+        "duration": 0.5,
+        "sfx": true
+      }
+    },
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "chapter": "直す",
+      "duration": 4.6,
+      "overlays": [
+        {
+          "type": "keyword_caption",
+          "text": "直して、生成して、確かめる。",
+          "keywords": [
+            "確かめる"
+          ],
+          "style": "highlight",
+          "start": 0.9,
+          "duration": 3.2
+        },
+        {
+          "type": "annotation",
+          "mark": "circle",
+          "target_from": {
+            "type": "keyword_caption",
+            "sync": true
+          },
+          "target_part": "keyword",
+          "duration": 1.6,
+          "draw_duration": 0.5,
+          "exit_sfx": {
+            "kind": "scratch",
+            "surface": "eraser",
+            "pressure": 0.4
+          },
+          "sfx": {
+            "kind": "scratch",
+            "surface": "paper",
+            "pressure": 0.9
+          }
+        }
+      ],
+      "transition": {
+        "type": "chevron_wipe",
+        "direction": "down",
+        "duration": 0.5,
+        "sfx": true
+      }
+    },
+    {
+      "type": "end_card",
+      "style": "loop",
+      "duration": 4.0,
+      "loop_period": 4.0,
+      "title": "Nokia Lee",
+      "subtitle": "ちなみに、全部AIです。",
+      "handle": "@nokia_lee_"
+    }
+  ],
+  "sfx": "auto"
+}

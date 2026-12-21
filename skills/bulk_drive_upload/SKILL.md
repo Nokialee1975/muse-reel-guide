@@ -1,0 +1,51 @@
+# Bulk Drive Upload
+
+## Check the uploader quota before you start
+
+- Check how much free space the connected account has before you upload anything, and record the number.
+
+- Add up the total size of the files you plan to upload and compare it with that free space.
+
+- Treat the destination folder owner free space as irrelevant when the folder sits in another account Drive. Files you upload consume the uploader quota, not the owner quota.
+
+- Do not start the upload when the total size exceeds the free space. Report the shortfall and the options, such as a smaller batch, freeing space, or uploading as the account that owns the destination, and wait for the user choice.
+
+- Do not treat ownership transfer as a scalable fix for thousands of files. Transfer needs per file consent from the owner, so name it only for a small set.
+
+## Agree the batch size and the run route
+
+- Agree the batch size with the user before a large upload, and keep each batch small enough to finish inside the run time budget.
+
+- Expect an approval card for each upload in an interactive session, because the Drive connector asks for one by default for every upload.
+
+- Stop the run at once when approval cards flood the user, report how many files landed and how many remain, and ask the user how to continue instead of pushing through.
+
+- Save progress after each file or batch, with the count uploaded, the count remaining, and the next file to upload, so an interruption or a timeout resumes instead of restarting.
+
+## Verify what landed before you report
+
+- Re-list the destination folder after each batch and count the files actually present.
+
+- Report only the files confirmed in the destination as uploaded, and list the rest as remaining with the reason.
+
+- Never report an attempted count as an uploaded count.
+
+- When a batch stalls or fails, report the exact count that landed, the count that did not, and the saved resume point.
+
+## Available connectors
+
+- [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md) for uploading, listing, and checking files in the connected account.
+
+- [Google Drive ownership correction](~/workspace/custom-connectors/custom.google_drive_ownership/CONNECTOR.md) for bulk move and trash handling when items are owned by another account.
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Offer to upload as the account that owns the destination folder when that account has free space and the user can connect it.
+
+- Offer to split a large upload by category or by date when one batch will not fit the free space or the time budget.
+
+- Offer a small pilot batch first when the destination, the quota, or the approval flow is uncertain.

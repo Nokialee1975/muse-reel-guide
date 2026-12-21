@@ -1,0 +1,35 @@
+name: live_threshold_monitoring
+title: Live Threshold Monitoring
+description: Monitor a live price or batch run with one alert per threshold crossing, batched progress reports, and a clear stop.
+category: Finance
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  needs_review: false
+  reviewed_at: 2026-11-12T01:12:57.909572+00:00
+  review_after: 2026-12-12T01:12:57.909572+00:00
+  evidence_handles:
+  - af9a71c2
+  - 25a2b308
+  - fcdb4e60
+  - 6b7e74c7
+  - 0aa85bba
+  - 8a1fb2af
+  - f3c88c45
+  - 4769d2c5
+  - 25a534a2
+  - 1dd49457
+  - dba1e4ee
+  - c554fc73
+  - 188a8c17
+  - 02e9c21e
+  - 91d06e17
+  - f6c4616d
+  - 010d99ff
+  measurement:
+    proxy_metric_id: threshold_alert_flood_rate
+    success_criterion: Over the 30 day window, live threshold watches send at most one alert per level per crossing with re-arm only after the price leaves the hysteresis band, report progress in the agreed batch size and cadence, reconcile displayed profit against balance change with balance as the basis, and stop on the agreed floor or close with the final state reported. Fewer than two watches in the window makes the verdict inconclusive and the skill stays.
+    window_days: 30
+  rationale: The ETH short watch near 2058 used 5 dollar steps with no hysteresis, debounce, or re-arm rule, and produced dozens of crossing alerts including six crossings between 07:39:42 and 07:40:36 UTC, after which the assistant noted notifications flew a lot. The price then broke 2073 to 2085.42, the user closed, and the assistant confirmed the close at about 2083 against entry about 2058 underwater and stopped monitoring. The same window shows the batch monitoring discipline the skill codifies for the Polpick marathon, with 10 run batches, a stop if balance falls below 12 POL, a faucet credit of 0.1 POL distinguished from bet profit and loss, and a 0.00023527 POL gap between displayed profit and balance change kept on the balance basis. No existing skill covers threshold alert hysteresis or batch progress reporting, as shown by the skill search, so this is a new reusable method rather than a repeat of an existing rule.
+  run_id: sirun_85f05c833bd94936b06d46ca769a5f06

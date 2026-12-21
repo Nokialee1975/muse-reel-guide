@@ -23,6 +23,10 @@ from . import (
     rainbow_lyric, brush_word, ink_bleed, ink_clouds, film_grain,
     flow_field, flow_field_animated,
     bounce_lines, word_switch_icon, logo_gather,
+    mask_rise_lines, tracking_in, count_up, hook_title,
+    keyword_caption, exit_lines, scene_handoff,
+    annotation_marks, photo_drift, seamless_loop, cover_frame,
+    looping_end_page, progress_segments, lower_third, chapter_title,
 )
 from .boosted import (PINK, LAVENDER, SKY, GYM_YELLOW, GYM_NAVY,
                       GLOW_TAN, GLOW_TEAL, GLOW_YELLOW, panel_scene,
@@ -304,6 +308,90 @@ def main():
     print("46 logo_gather ...")
     logo_gather(p("46_logo_gather.mp4"), duration=4.0)
     made.append("46_logo_gather.mp4")
+
+    # 47. 行がマスクの下からせり上がる (モーショングラフィックス)
+    print("47 mask_rise_lines ...")
+    mask_rise_lines(p("47_mask_rise_lines.mp4"), duration=3.0)
+    made.append("47_mask_rise_lines.mp4")
+
+    # 48. 文字間が締まって収まるタイトル (モーショングラフィックス)
+    print("48 tracking_in ...")
+    tracking_in(p("48_tracking_in.mp4"), duration=3.0)
+    made.append("48_tracking_in.mp4")
+
+    # 49. 数字が数え上がって止まる (モーショングラフィックス)
+    print("49 count_up ...")
+    count_up(p("49_count_up.mp4"), end_value=218, suffix="セル",
+             label="顔系列マスター", duration=3.0)
+    made.append("49_count_up.mp4")
+
+    # 50. 1フレーム目から文字があるフックタイトル (モーショングラフィックス)
+    print("50 hook_title ...")
+    hook_title(p("50_hook_title.mp4"), duration=2.0)
+    made.append("50_hook_title.mp4")
+
+    # 51. 言葉単位キャプション強調 (モーショングラフィックス)
+    print("51 keyword_caption ...")
+    keyword_caption(p("51_keyword_caption.mp4"),
+                    text="顔系列マスターは218セルまで増えました。",
+                    keywords=["218セル"], duration=3.2)
+    made.append("51_keyword_caption.mp4")
+
+    # 52. 標準化した退出 (モーショングラフィックス)
+    print("52 exit_lines ...")
+    exit_lines(p("52_exit_lines.mp4"), duration=2.4)
+    made.append("52_exit_lines.mp4")
+
+    # 53. シーン受け渡し (モーショングラフィックス)
+    print("53 scene_handoff ...")
+    scene_handoff(p("53_scene_handoff.mp4"), duration=3.4)
+    made.append("53_scene_handoff.mp4")
+
+    # 54. 注釈マークが描かれる (モーショングラフィックス)
+    print("54 annotation_marks ...")
+    annotation_marks(p("54_annotation_marks.mp4"), duration=3.0)
+    made.append("54_annotation_marks.mp4")
+
+    # 55. 写真ドリフト (モーショングラフィックス)
+    print("55 photo_drift ...")
+    photo_drift(p("55_photo_drift.mp4"), duration=4.0,
+                lines=("まだ知らない私に、", "会いに来て。"))
+    made.append("55_photo_drift.mp4")
+
+    # 56. シームレスループ (モーショングラフィックス)
+    print("56 seamless_loop ...")
+    seamless_loop(p("56_seamless_loop.mp4"), duration=4.0)
+    made.append("56_seamless_loop.mp4")
+
+    # 57. 表紙フレーム (静止画を2秒ホールド)
+    print("57 cover_frame ...")
+    from PIL import Image as _Image
+    cover_png = p("57_cover_frame.png")
+    cover_frame(cover_png)
+    cover_img = _Image.open(cover_png).convert("RGBA")
+    render_video(lambda i, t: cover_img, int(2.0 * FPS),
+                 p("57_cover_frame.mp4"), fps=FPS)
+    made.append("57_cover_frame.mp4")
+
+    # 58. ループするエンドページ (モーショングラフィックス)
+    print("58 looping_end_page ...")
+    looping_end_page(p("58_looping_end_page.mp4"), duration=4.0)
+    made.append("58_looping_end_page.mp4")
+
+    # 59. 章プログレス (モーショングラフィックス)
+    print("59 progress_segments ...")
+    progress_segments(p("59_progress_segments.mp4"), duration=4.0)
+    made.append("59_progress_segments.mp4")
+
+    # 60. 名前・出典の札 (モーショングラフィックス)
+    print("60 lower_third ...")
+    lower_third(p("60_lower_third.mp4"), duration=3.0)
+    made.append("60_lower_third.mp4")
+
+    # 61. 章タイトル札 (モーショングラフィックス)
+    print("61 chapter_title ...")
+    chapter_title(p("61_chapter_title.mp4"), duration=2.6)
+    made.append("61_chapter_title.mp4")
 
     # ショーリールに連結
     print("showreel ...")

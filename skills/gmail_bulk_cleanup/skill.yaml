@@ -1,0 +1,24 @@
+name: gmail_bulk_cleanup
+title: Gmail Bulk Cleanup
+description: Clean up a large Gmail category or sender set in bounded and reconciled batches with per account permission and a safe resume point.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - load_evidence window 2026-10-25T22:09:52Z to 2026-10-26T22:09:44Z
+  - MEMORY.md Gmail accounts added 2026-10-26
+  - skill_inventory email_management revision 8eb5e1f3dd4b14a7b9d71ab01a84ef73e039384d8a3fdcd38a19ad8f0a68c016
+  - connector_inventory gmail revision 997e3611
+  - '/opt/hatch/connectors/gmail/CONNECTOR.md: Check permissions'
+  - '/opt/hatch/connectors/gmail/CONNECTOR.md: Add access to a connected account'
+  measurement:
+    proxy_metric_id: gmail_bulk_move_success_rate
+    success_criterion: Over the 30 day window, bulk Gmail moves that use the skill complete with a scope failure for one account handled through that account's connector authorization flow before any retry, candidate and inbox counts reconciled, and no unexplained count gap or quota stall left without a saved resume point. Fewer than two bulk moves in the window makes the verdict inconclusive and the skill stays.
+    window_days: 30
+  needs_review: false
+  rationale: The same bulk cleanup method was relearned across four connected Gmail accounts in one day, with a total of about 124125 messages moved. One account move failed at 1000 messages on permission and needed separate reconsent before it could proceed, while other accounts succeeded, showing permission is per account rather than shared. Candidate counts repeatedly differed from moved counts, such as 12431 candidates against 12451 moved, 11077 against 11075, and 41842 against 41763, because some candidates already sat outside the inbox, so a candidate count alone misstates the result. A sender classification pass for Updates stalled at 291 of 2038 on a Gmail limit with nothing moved and needed a deferred slow sequential resume. A Social category the user first ordered moved and then reversed one minute later had to be intercepted and kept as chronology material. The existing email_management skill only says to resolve exactly which messages are meant and to prefer an undoable move, and the Gmail connector doc covers rate limits for single operations, but neither teaches per account permission handling on failure, candidate versus inbox reconciliation, batched sender classification, or a saved resume point for a stalled bulk move. The realclothes ledger delay and the single video generation session were rejected as single incidents, so this is the only proposal in the batch.
+  review_after: 2026-11-25T22:09:44.081155+00:00
+  reviewed_at: 2026-10-26T22:09:44.081155+00:00
+  run_id: sirun_8dd4cb4f5ee149ea940c0fa2504d4af0

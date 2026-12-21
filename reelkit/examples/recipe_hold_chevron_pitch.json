@@ -1,0 +1,112 @@
+{
+  "name": "hold候補とchevron方向グライドの作例（素材不要、solidのみ）",
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30
+  },
+  "beat": {
+    "bpm": 120,
+    "offset": 0.45
+  },
+  "progress_segments": {
+    "label": true,
+    "titles": true
+  },
+  "sfx": "auto",
+  "transition_sfx": {
+    "kind": "whoosh",
+    "snap_to_beat": true
+  },
+  "segments": [
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.1,
+      "chapter": "顔",
+      "overlays": [
+        {
+          "type": "keyword_caption",
+          "text": "顔系列マスターは218セルまで増えました。",
+          "keywords": [
+            "218セル"
+          ],
+          "style": "highlight",
+          "start": 0.4,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "chevron_wipe",
+        "direction": "up",
+        "duration": 0.5
+      }
+    },
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.0,
+      "chapter": "直す",
+      "overlays": [
+        {
+          "type": "keyword_caption",
+          "text": "直して、生成して、確かめる。",
+          "keywords": [
+            "確かめる"
+          ],
+          "style": "highlight",
+          "start": 0.4,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "chevron_sweep",
+        "duration": 0.5
+      }
+    },
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.0,
+      "chapter": "届ける",
+      "overlays": [
+        {
+          "type": "keyword_caption",
+          "text": "似ていて、最高の顔を届けます。",
+          "keywords": [
+            "最高"
+          ],
+          "style": "highlight",
+          "start": 0.4,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "chevron_wipe",
+        "direction": "down",
+        "duration": 0.5
+      }
+    },
+    {
+      "type": "end_card",
+      "style": "loop",
+      "duration": 4.0,
+      "loop_period": 4.0,
+      "title": "Nokia Lee",
+      "subtitle": "ちなみに、全部AIです。",
+      "handle": "@nokia_lee_"
+    }
+  ]
+}

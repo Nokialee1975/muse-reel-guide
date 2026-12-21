@@ -1,0 +1,23 @@
+name: pick_dice_strategy_porting
+title: Port a Dice strategy across pick sites
+description: Discover and verify a Dice Strategy mode on a pick site, port a strategy across sister sites without a false no-strategy conclusion, verify the saved list, the per-site minimum bet and First streak behaviour, and check the currency and the absolute stops against the balance before a run starts.
+category: Finance
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - assistant-msg-baec064a-1563-f69c-4c23-8bbc6c4de86a
+  - message:819f5f78-b5e0-41ee-9ae0-180881971172
+  - message:44c76d45-ebe4-49fc-9d2c-8b978e52f2ea
+  - message:6569157a-9d87-4342-a6d7-cd88ad4e0ac2
+  - assistant-msg-526a95bd-4cd8-2632-4bad-78a146324abe
+  measurement:
+    proxy_metric_id: pick_dice_verification_check_rate
+    success_criterion: Over the 30 day window, Dice porting sessions that use the skill scroll the full saved-strategy list before reporting a card absent, verify the per-site minimum bet before scaling a strategy, and handle First streak as firing only on the very first streak, with zero false absence reports and zero cards created below the site minimum. Fewer than two porting sessions in the window makes the verdict inconclusive and the skill stays.
+    window_days: 30
+  needs_review: false
+  rationale: 'I read the current pick_dice_strategy_porting SKILL.md in full and confirmed none of these three checks is present. On 2026-11-22 a saved Downhill Loop card was reported missing because the assistant admitted the first list view was not scrolled to the bottom (assistant-msg-baec064a-1563-f69c-4c23-8bbc6c4de86a). The same evening a pick First streak condition was observed to fire only on the very first streak (message:819f5f78-b5e0-41ee-9ae0-180881971172) and was rewritten to lower than 2 (message:44c76d45-ebe4-49fc-9d2c-8b978e52f2ea). A Polpick minimum of 0.00001 was warned by the user (message:6569157a-9d87-4342-a6d7-cd88ad4e0ac2) while the Litepick minimum found was 0.00000010 (assistant-msg-526a95bd-4cd8-2632-4bad-78a146324abe), so a minimum carried across sites is wrong. The update adds only a full-list scroll check, a per-site minimum check, and the qualified First streak behaviour to the existing porting method. Other signals were checked and rejected: cron had 0 failed runs, Gmail and keirin operated healthily with reconciled counts, the 12 tool failures carry no error detail beyond tool name, the deterministic handoff-suppression hypotheses are prompt or policy changes out of scope, and the sim-first corrections are already stated in the alignment prior rather than a porting verification check.'
+  review_after: 2026-12-23T00:59:37.463763+00:00
+  reviewed_at: 2026-11-23T00:59:37.463763+00:00
+  run_id: sirun_4285262f7a9a498e945bca0b6460a3ef

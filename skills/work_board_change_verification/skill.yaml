@@ -1,0 +1,32 @@
+name: work_board_change_verification
+title: Verify work board changes
+description: Change a work board or Space by first pinning down the unit, locus and identity in the instruction, reading its live state and project term definitions, verifying the rendered board, its refresh rules and its exact-item links as the user will see them, and acting only on the exact item ID and file the board names.
+category: Work and knowledge
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:e4309368-7699-47ac-ac50-eef467e4f3ea
+  - message:assistant-msg-01a27244-1847-74a8-b23c-98f77e979d8c
+  - message:f79ec89a-a05b-4402-94f6-04e6c9a02247
+  - message:cacf2ad4-9601-43a5-ba43-86d8241495e2
+  - message:assistant-msg-01a2729e-ad06-75c4-a36a-abddbc526032
+  - message:e27a5dc3-f3f8-47d7-88f3-42697a9603c3
+  - message:5a99c7b1-8c3b-4144-839c-9a179379c6e6
+  - message:6110f2c5-d9d1-43b3-acd8-97416e3ab867
+  - message:assistant-msg-5c995ba5-ae60-45e0-5536-86a1e6bca0b1
+  - message:assistant-msg-f4657eea-8168-1ff4-ff90-9199cf241bbb
+  - message:382cb2f5-c69c-47a0-a89a-d81b4d196e7b
+  - message:eddc821c-4aba-44f6-bc13-dd12ebd9adc4
+  - message:66c1c18b-c0a4-469f-bf64-dcfb4da45944
+  - message:798ccf57-16e0-45a2-a007-9689e8a7e0c2
+  - message:c1da53f0-78e0-4344-9b41-56a98b5e2886
+  measurement:
+    proxy_metric_id: work_board_change_correction_rate
+    success_criterion: Over the 30 day window, work board changes that use the skill restate the unit, locus and identity before building, apply the rule to the current board and its refresh instructions, and verify the rendered board by scrolling, filtering and counting, with zero user corrections that the wrong unit, place or person was built. Every tab is worked, its task controls are present, an action on a card keeps or remembers the tab, and list eligibility is reconciled against the current source so ineligible entries stay out of the remaining count. No refresh seeds an existing card with empty text or draft fields, and done cards are opened after an update to confirm their content still renders, with zero empty overwrites. Named item and image types follow the project definition checked against a real example, live board state is read before any claim from remembered counts, and acting from a board matches the full item ID including series suffix to the exact file, fetching it from the source store rather than substituting a same-scene variant, with zero wrong-type labels and zero wrong-series files sent. Fewer than two board changes in the window makes the verdict inconclusive and the skill stays. Card action links open the exact comment when a comment id is available, keep a separate post link, and are verified in the rendered board, with app landing reported as unverified until the user device check.
+    window_days: 30
+  needs_review: false
+  rationale: On 2026-12-14 a terse board instruction to show the account name in a visible place near the top was first built as a larger name on each card plus the target account at the top of the board, although each card already carried the name. The user corrected the locus to the fixed header area that stays visible while scrolling, and that was then built as the target account name held in the board-wide header. The user corrected it a second time, saying the header name was meant to identify who the reply is addressed to, and only then did the per-card sticky recipient header land, verified by scrolling, with the four refresh crons corrected to match. The same pattern had already appeared in judging board work, where filter, completion, next-cell, random-add button and 20-image unit readings each needed correction. No shipped or learned skill covers pinning down unit, locus and identity for a board change or verifying the rendered board against the rule, as shown by skill search, so a distinct method is needed rather than another note in memory. On 2026-12-16 the integrated response board was delivered and the user found three defects in use. The new-post tab had no button to open the original post, every action bounced back to the all-items tab, and the dormant list held many people who were already outside the followers. The skill taught scrolling, filtering and counting but not working every tab, action state persistence, or eligibility reconciliation, so those checks were added. On 2026-12-18 an Instagram tab refresh seeded done cards without their text and drafts, leaving 32 done cards blank on the board while the local data kept them and the counts still matched. The skill taught preserving done states but not field-level merging against empty payloads or opening done cards after a refresh, so those checks were added. Later on 2026-12-18 the judging board swapped the meanings of two named image types and repeated a wrong definition in a caption, and the user corrected both. On 2026-12-19 three posted items and two hand-over items used same-scene files from another series because the local file name series did not match the board item ID, and a fixed target set was questioned from stale remembered state after the user had already bulk-judged it, which the user flagged as not matching the board. The skill taught unit, locus and identity in the instruction but not project term definitions, live-state reads before questioning, or exact ID-to-file matching when acting from a board, so those checks were added. On 2026-12-20 the user reported that board cards reached the post but left the comment hard to find, and direct-comment links were then built for the comment boards. The skill taught tab controls that open the original post but not landing on the exact comment, keeping the post link separate, or stating that app landing is unverified until a device check, so that check was added.
+  review_after: '2027-01-19T17:25:00+09:00'
+  reviewed_at: '2026-12-20T17:25:00+09:00'

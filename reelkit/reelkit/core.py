@@ -108,6 +108,102 @@ def ease_in_out(p):
     return p * p * (3 - 2 * p)
 
 
+def ease_in_cubic(p):
+    """退出用。ゆっくり始まって加速して去る。"""
+    p = clamp01(p)
+    return p ** 3
+
+
+def ease_out_expo(p):
+    """登場用。速く入って静かに収まる（expo-out）。"""
+    p = clamp01(p)
+    return 1.0 if p >= 1.0 else 1 - 2 ** (-10 * p)
+
+
+def ease_in_out_cubic(p):
+    """画面内に残る移動用。両端が静かで中央が速い。"""
+    p = clamp01(p)
+    return 4 * p ** 3 if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+
+
+def ease_out_bounce(p):
+    """床で跳ねて収まる。遊びの強い登場だけに使う。"""
+    p = clamp01(p)
+    n1, d1 = 7.5625, 2.75
+    if p < 1 / d1:
+        return n1 * p * p
+    if p < 2 / d1:
+        p -= 1.5 / d1
+        return n1 * p * p + 0.75
+    if p < 2.5 / d1:
+        p -= 2.25 / d1
+        return n1 * p * p + 0.9375
+    p -= 2.625 / d1
+    return n1 * p * p + 0.984375
+
+
+def cubic_bezier(x1, y1, x2, y2):
+    """CSS cubic-bezier(x1,y1,x2,y2) と同じ曲線を返す。
+
+    ウェブ上の作例（Material の standard / emphasized 等）を
+    そのまま数値で取り込むための受け口。y は 0..1 の外も許す
+    （overshoot）。x は単調であること（0<=x1,x2<=1）。
+    """
+    if not (0 <= x1 <= 1 and 0 <= x2 <= 1):
+        raise ValueError("cubic_bezier の x1/x2 は 0..1 で指定する")
+
+    def curve(p):
+        p = clamp01(p)
+        # x(t)=p を二分法で解く（x は単調）
+        lo, hi, t = 0.0, 1.0, p
+        for _ in range(40):
+            mt = 1 - t
+            x = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t ** 3
+            if abs(x - p) < 1e-6:
+                break
+            if x < p:
+                lo = t
+            else:
+                hi = t
+            t = (lo + hi) / 2
+        mt = 1 - t
+        return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t ** 3
+
+    return curve
+
+
+# 名前で選べるイージング。用途の目安:
+#   enter    登場（速く入って収まる） / exit 退出（加速して去る）
+#   move     画面内に残る移動 / pop 少し行き過ぎて戻る（遊び）
+#   bounce   跳ねる（強い遊び。乱用しない） / linear 等速（ループ専用）
+EASINGS = {
+    "linear": clamp01,
+    "enter": ease_out_expo,
+    "exit": ease_in_cubic,
+    "move": ease_in_out_cubic,
+    "pop": ease_out_back,
+    "bounce": ease_out_bounce,
+    "out_cubic": ease_out_cubic,
+    "in_out": ease_in_out,
+    # Material 系トークン（cubic-bezier 値そのまま）
+    "standard": cubic_bezier(0.2, 0.0, 0.0, 1.0),
+    "emphasized_decelerate": cubic_bezier(0.05, 0.7, 0.1, 1.0),
+    "emphasized_accelerate": cubic_bezier(0.3, 0.0, 0.8, 0.15),
+}
+
+
+def get_easing(name_or_fn):
+    """名前・関数・(x1,y1,x2,y2) のいずれかからイージング関数を返す。"""
+    if callable(name_or_fn):
+        return name_or_fn
+    if isinstance(name_or_fn, (tuple, list)) and len(name_or_fn) == 4:
+        return cubic_bezier(*[float(v) for v in name_or_fn])
+    if name_or_fn in EASINGS:
+        return EASINGS[name_or_fn]
+    raise ValueError(f"未知のイージング: {name_or_fn!r}"
+                     f"（選択肢: {sorted(EASINGS)}、または関数／4数値）")
+
+
 # ---- テキスト描画 ----
 def tracked_width(draw, text, font, tracking=10):
     widths = [draw.textlength(ch, font=font) for ch in text]

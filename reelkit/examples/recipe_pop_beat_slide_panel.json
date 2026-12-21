@@ -1,0 +1,92 @@
+{
+  "beat": {
+    "bpm": 120,
+    "offset": 0.45
+  },
+  "chapter_titles": {
+    "sfx": {
+      "kind": "pop",
+      "volume": 0.14
+    }
+  },
+  "name": "popのビート報告とslide_panel方向別whooshの作例（素材不要、solidのみ）",
+  "output": {
+    "fps": 30,
+    "height": 1280,
+    "width": 720
+  },
+  "progress_segments": {
+    "label": true,
+    "titles": true
+  },
+  "segments": [
+    {
+      "chapter": "顔",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.1,
+      "overlays": [
+        {
+          "duration": 2.4,
+          "keywords": [
+            "218セル"
+          ],
+          "start": 0.4,
+          "style": "highlight",
+          "text": "顔系列マスターは218セルまで増えました。",
+          "type": "keyword_caption"
+        }
+      ],
+      "transition": {
+        "direction": "from_right",
+        "duration": 0.5,
+        "type": "slide_panel"
+      },
+      "type": "solid"
+    },
+    {
+      "chapter": "直す",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.0,
+      "overlays": [
+        {
+          "duration": 2.4,
+          "keywords": [
+            "確かめる"
+          ],
+          "start": 0.4,
+          "style": "highlight",
+          "text": "直して、生成して、確かめる。",
+          "type": "keyword_caption"
+        }
+      ],
+      "transition": {
+        "direction": "from_bottom",
+        "duration": 0.5,
+        "type": "slide_panel"
+      },
+      "type": "solid"
+    },
+    {
+      "duration": 4.0,
+      "handle": "@nokia_lee_",
+      "loop_period": 4.0,
+      "style": "loop",
+      "subtitle": "ちなみに、全部AIです。",
+      "title": "Nokia Lee",
+      "type": "end_card"
+    }
+  ],
+  "sfx": "auto",
+  "transition_sfx": {
+    "kind": "whoosh",
+    "snap_to_beat": true
+  }
+}

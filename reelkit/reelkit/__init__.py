@@ -7,7 +7,9 @@ Boosted風リールの再現で作ったパターンを、名前で呼べる関�
 """
 from .core import (
     W, H, FPS, DEFAULT_BG, NAVY, GOLD, WHITE,
-    ease_out_cubic, ease_out_back, ease_in_out,
+    ease_out_cubic, ease_out_back, ease_in_out, ease_in_cubic,
+    ease_out_expo, ease_in_out_cubic, ease_out_bounce,
+    cubic_bezier, EASINGS, get_easing,
     load_bg, render_video, concat_videos,
 )
 from .titles import (
@@ -23,6 +25,25 @@ from .lyrics import (
 )
 from .motion_graphics import (
     THEMES, bounce_lines, word_switch_icon, logo_gather,
+    mask_rise_lines, tracking_in, count_up, hook_title,
+    keyword_caption, exit_lines, scene_handoff,
+    annotation_marks, photo_drift, seamless_loop, cover_frame,
+    looping_end_page, looping_end_page_scene, progress_segments,
+    progress_segments_layer, normalize_chapters, progress_plan_check,
+    lower_third, lower_third_check, chapter_title, chapter_title_check,
+    keyword_sfx_cues, sfx_plan_check, synth_sfx_wav, SFX_KINDS,
+    SCRATCH_SURFACES, scratch_surface_params,
+    annotation_overlay_layer, annotation_timing_check,
+    ANNOTATION_MARKS, photo_drift_plan, drift_direction,
+    loop_phase, seam_difference, cover_text_check,
+    mix_levels, ducking_gain, silence_before_payoff,
+    bgm_ducking_expression,
+    EXIT_STYLES, exit_duration, exit_transform,
+    split_caption_tokens, normalize_caption_tokens,
+    caption_tokens_from_narration_scene, caption_emphasis_check,
+    platform_safe_zone, rect_in_safe_zone, stagger_delay,
+    plan_scene_timing, caption_safe_placement,
+    reading_hold_seconds, beat_grid, contrast_ratio,
     motion_graphics_reel, cue_sheet,
 )
 from .svg_io import (
@@ -30,11 +51,13 @@ from .svg_io import (
     DESIGN_DEFAULTS,
 )
 
-__version__ = "0.17.0"
+__version__ = "0.37.0"
 
 __all__ = [
     "W", "H", "FPS", "DEFAULT_BG", "NAVY", "GOLD", "WHITE",
-    "ease_out_cubic", "ease_out_back", "ease_in_out",
+    "ease_out_cubic", "ease_out_back", "ease_in_out", "ease_in_cubic",
+    "ease_out_expo", "ease_in_out_cubic", "ease_out_bounce",
+    "cubic_bezier", "EASINGS", "get_easing",
     "load_bg", "render_video", "concat_videos",
     "title_card", "box_caption", "white_card",
     "photo_scene", "white_card_scene", "box_scene",
@@ -52,16 +75,71 @@ __all__ = [
     "LYRIC_INK",
     "flow_field", "flow_field_animated", "SUNSET_STOPS",
     "THEMES", "bounce_lines", "word_switch_icon", "logo_gather",
+    "mask_rise_lines", "tracking_in", "count_up", "hook_title",
+    "keyword_caption", "exit_lines", "scene_handoff",
+    "annotation_marks", "photo_drift", "seamless_loop", "cover_frame",
+    "looping_end_page", "looping_end_page_scene", "progress_segments",
+    "progress_segments_layer", "normalize_chapters", "progress_plan_check",
+    "lower_third", "lower_third_check", "chapter_title",
+    "chapter_title_check", "keyword_sfx_cues", "sfx_plan_check",
+    "synth_sfx_wav", "SFX_KINDS", "SCRATCH_SURFACES",
+    "scratch_surface_params",
+    "annotation_overlay_layer", "annotation_timing_check",
+    "ANNOTATION_MARKS", "photo_drift_plan", "drift_direction",
+    "loop_phase", "seam_difference", "cover_text_check",
+    "mix_levels", "ducking_gain", "silence_before_payoff",
+    "bgm_ducking_expression",
+    "EXIT_STYLES", "exit_duration", "exit_transform",
+    "split_caption_tokens", "normalize_caption_tokens",
+    "caption_tokens_from_narration_scene", "caption_emphasis_check",
+    "platform_safe_zone", "rect_in_safe_zone", "stagger_delay",
+    "plan_scene_timing", "caption_safe_placement",
+    "reading_hold_seconds", "beat_grid", "contrast_ratio",
     "motion_graphics_reel", "cue_sheet",
     "load_svg_layer", "export_default_designs", "default_design_path",
     "DESIGN_DEFAULTS",
     "RecipeError", "render_recipe", "validate_recipe",
+    "overlay_layout", "annotation_target_from_layout",
+    "end_card_plan_check", "annotation_plan_check",
+    "chapters_from_segments", "keyword_caption_layout",
+    "lower_third_layout", "chapter_title_layout", "sfx_cues_from_recipe",
+    "sfx_beat_report", "pop_beat_check", "motion_density_report",
+    "motion_density_check", "motion_hold_suggestions",
+    "transition_sfx_defaults", "transition_pitch_glide",
+    "slide_panel_axis", "slide_panel_pitch_glide",
+    "recipe_check_report", "recipe_check_diff",
+    "render_report_diff", "card_sfx_cues",
+    "chapter_title_sfx_cues", "lower_third_sfx_cues",
+    "card_entrance_direction", "card_pitch_glide",
+    "card_exit_direction", "card_exit_duration",
+    "card_exit_pitch_glide", "annotation_exit_style",
+    "annotation_exit_duration", "annotation_exit_sfx_cues",
+    "annotation_entrance_sfx_cues", "frame_pixel_diff",
+    "video_frame_diff", "audio_window_diff", "loudness_report",
 ]
 
 
 def __getattr__(name):
     # productionを遅延importし、python -m reelkit.production の警告を避ける。
-    if name in {"RecipeError", "render_recipe", "validate_recipe"}:
+    if name in {"RecipeError", "render_recipe", "validate_recipe",
+                "overlay_layout", "annotation_target_from_layout",
+                "end_card_plan_check", "annotation_plan_check",
+                "chapters_from_segments", "keyword_caption_layout",
+                "lower_third_layout", "chapter_title_layout",
+                "sfx_cues_from_recipe", "sfx_beat_report",
+                "pop_beat_check", "motion_density_report",
+                "motion_density_check", "motion_hold_suggestions",
+                "transition_sfx_defaults", "transition_pitch_glide",
+                "slide_panel_axis", "slide_panel_pitch_glide",
+                "recipe_check_report", "recipe_check_diff",
+                "render_report_diff", "card_sfx_cues", "chapter_title_sfx_cues",
+                "lower_third_sfx_cues", "card_entrance_direction",
+                "card_pitch_glide", "card_exit_direction",
+                "card_exit_duration", "card_exit_pitch_glide",
+                "annotation_exit_style", "annotation_exit_duration",
+                "annotation_exit_sfx_cues",
+                "annotation_entrance_sfx_cues", "frame_pixel_diff",
+                "video_frame_diff", "audio_window_diff", "loudness_report"}:
         from . import production
         return getattr(production, name)
     raise AttributeError(name)

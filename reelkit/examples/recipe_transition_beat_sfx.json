@@ -1,0 +1,91 @@
+{
+  "name": "転換whooshのビート吸着と種別既定の作例（素材不要、solidのみ）",
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30
+  },
+  "beat": {
+    "bpm": 120,
+    "offset": 0
+  },
+  "transition_sfx": {
+    "kind": "whoosh",
+    "snap_to_beat": true
+  },
+  "segments": [
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.17,
+      "overlays": [
+        {
+          "type": "box_caption",
+          "text": "顔が、別人みたい。",
+          "start": 0.3,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "chevron_wipe",
+        "duration": 0.5
+      }
+    },
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.0,
+      "overlays": [
+        {
+          "type": "box_caption",
+          "text": "マスターを直して、確かめる。",
+          "start": 0.3,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "slide_panel",
+        "duration": 0.5,
+        "direction": "from_right"
+      }
+    },
+    {
+      "type": "solid",
+      "color": [
+        247,
+        243,
+        233
+      ],
+      "duration": 3.0,
+      "overlays": [
+        {
+          "type": "box_caption",
+          "text": "218セルになりました。",
+          "start": 0.3,
+          "duration": 2.4
+        }
+      ],
+      "transition": {
+        "type": "chevron_sweep",
+        "duration": 0.5
+      }
+    },
+    {
+      "type": "end_card",
+      "style": "loop",
+      "duration": 4.0,
+      "loop_period": 4.0,
+      "title": "Nokia Lee",
+      "subtitle": "ちなみに、全部AIです。",
+      "handle": "@nokia_lee_"
+    }
+  ]
+}

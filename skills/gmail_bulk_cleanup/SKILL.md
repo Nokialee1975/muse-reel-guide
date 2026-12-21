@@ -1,0 +1,65 @@
+# Gmail Bulk Cleanup
+
+## Confirm scope and permission for each account
+
+- Ask the user to name the account, the category or senders, and the destination for the move before you start.
+
+- Run the move with the normal Gmail command for that account, without a separate permission-status preflight.
+
+- Treat each connected account as a separate permission scope even when earlier accounts already succeeded.
+
+- If a move fails for that account with a scope error, follow the Gmail connector Add access flow for that account alone and wait for the user to finish before retrying.
+
+- Keep categories the user wants as source material out of the move even when they sit inside a broader category.
+
+- Show the user a count and a sender sample for approval before you move anything.
+
+## Reconcile counts before you move
+
+- Count candidates with the exact query you will move with and record that count.
+
+- Count the current inbox separately and compare the two counts before you move.
+
+- Explain any gap between candidate count and inbox count as messages already outside the inbox.
+
+- Re-count after a partial move and report moved, remaining, and unexplained counts separately.
+
+- Stop and ask the user when the unexplained gap grows instead of moving on.
+
+## Move in bounded batches and handle limits
+
+- Move in small batches and report progress after each batch.
+
+- Classify senders in batches rather than checking every sender one by one when a category is large.
+
+- Pause the work when the connector reports a rate limit and report partial progress.
+
+- Save the stopping point, the remaining sender list, and the next planned run time when a batch stalls.
+
+- Resume from the saved stopping point in order instead of restarting the whole category.
+
+## Handle reversals and keep a clean record
+
+- Stop the move at once when the user reverses an instruction and confirm what stayed untouched.
+
+- Leave untouched any category the user withdrew and report its count separately.
+
+- Prefer trash or archive over permanent deletion so a mistaken move can be undone.
+
+- End with a per account summary that names the account, the category, the moved count, and the remaining count.
+
+## Available connectors
+
+- [Gmail](/opt/hatch/connectors/gmail/CONNECTOR.md) for searching, counting, and moving mail in a connected account.
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Offer to unsubscribe from repeat senders or archive a whole category when trashing messages one by one will take too long.
+
+- Offer to split a large cleanup by sender or by date when one category stalls.
+
+- Offer a pilot batch on one sender before a large move when the scope is uncertain.

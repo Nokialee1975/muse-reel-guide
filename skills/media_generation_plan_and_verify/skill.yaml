@@ -1,0 +1,52 @@
+name: media_generation_plan_and_verify
+title: Plan and verify media generation
+description: Plan image and video generation before generating, confirm understanding, scenario and candidate material before a remake or assembly, keep the approved script notation and reference attributes exact, test reference order per series, confirm editing elements one by one before a final render, inspect every frame or page before showing it, deliver only the requested sample set, and re-attach revisions under a new file name.
+category: Creation
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - a39f1f08
+  - ea79ef4e
+  - a0efeb2a
+  - a43fb449
+  - d51f010e
+  - f34bbbde
+  - cba4f879
+  - message:assistant-msg-01a27a8c-ddbf-77ed-ae5a-b8bfac7c715d
+  - message:assistant-msg-01a27b11-9951-75cc-a0b0-a0d680d0a00a
+  - message:6644005e-acf1-4888-a2a7-490a4242c700
+  - message:875da89f-abda-44e1-8ad8-88172f773cc7
+  - message:d086afb4-5e7b-42bc-b9c1-4a92258811bb
+  - message:af5c0c9c-af33-46fd-9dda-e9e23832eb2e
+  - message:d36f6ca7-df47-4767-b123-6c1f114f8bfb
+  - message:73a2c227-9ede-4190-bb43-4ab8056017b3
+  - message:a89c4701-94ec-4ede-a9ad-6501ce2dc70e
+  - message:c7d59266-fcf7-44fb-9656-bf99313fc6b0
+  - message:5d5a7059-d439-4164-ac14-148eaaf41051
+  - message:e05055e1-af47-42e7-b9f1-f7963887a5a5
+  - message:561fe0c3-3262-47d5-a796-5a3dd5857105
+  - message:1e87348f-55b6-4ec6-8d0f-03c2efdec779
+  - message:28bad444-d826-4e8a-a5e5-d65946d43ea9
+  - message:a8735b28-db16-41a8-a786-57ae3372cb54
+  - message:827959a8-4a8a-470d-b8d5-f1e2f7ec8264
+  - message:1ab8163b-f0f7-4cab-97d1-40dafefe1135
+  - message:08a92d5e-5009-4a68-93ae-b903d504c6b2
+  - message:78574e80-03b2-41a7-b835-1f847e12abf9
+  - message:2d3813b0-3cc3-481f-94db-6c0270ca1413
+  - message:c0c5e300-4778-48ac-9e78-a59ce6e1ef77
+  - message:5b4bc153-b7d8-4322-9d52-a960d86065a0
+  - message:2a796d65-c753-4327-91e8-7a1e4a679b33
+  - message:2bb96bde-f9f4-4042-b190-b1cdd630478b
+  - message:56c573e4-03e1-4cdb-badd-cf6ad7e8ab0a
+  - message:a8671ff9-e22b-44f1-9537-4be585454f59
+  measurement:
+    proxy_metric_id: media_generation_plan_first_success_rate
+    success_criterion: Over the 30 day window, generation sessions that use the skill present a plan with stage structure and counts and wait for the user go-ahead before any generation, analyze the reference video body and check audio track, lip sync timing and gesture timing before presenting the plan, verify frames across the full duration of each cut rather than a few stills alone, and never present a cut or set as complete when verification found drift, subject self-action, collapse, framing change, or a missing promised video. Spoken scripts are counted before presenting, a dictated notation is applied to exactly that fragment with the rest diff-checked unchanged, spoken line and caption loci stay distinct, and no attribute the user did not name is added to the reference subject, with zero generations spent on a script or subject the user did not approve. Editing confirms cut, font and kanji, and shadow or logo treatment as separate elements before any final render, and a morph is judged visually with shape warped before texture mixing, never measured from a ghosted transparency blend. Reference order is tested in small equal batches per series rather than assumed, reports and carousels use only the named sample set with differently conditioned samples excluded or flagged, and every re-attached revision carries a new file name, with zero extra-material deliveries and zero same-name revision attachments. Fewer than two generation sessions in the window makes the verdict inconclusive and the skill stays. Remakes and assemblies confirm understanding and a scene-by-scene scenario before making, show candidate material itself for a use decision with measurement where available, and check candidates to their end, with zero assemblies built from unseen material. Every frame or page is inspected before showing, with text fully inside frame and bubble, a single speech tail pointing at the speaker mouth, and face crops at original scale, and zero clipped-text or wrong-tail pages shown.
+    window_days: 30
+  needs_review: false
+  rationale: Reference 151 required three corrections for BGM, lip sync and gesture analysis at a39f1f08, ea79ef4e, a0efeb2a and a43fb449, after which a checklist was written at d51f010e into the operations lesson file at f34bbbde and the reference analysis completed at cba4f879. Plan-first and full-duration verification alone did not teach watching the reference video body instead of its caption, or checking audio, lip sync and gesture before planning. On 2026-12-16 one spoken reel session and one image generation showed the same scope failure. A script presented as about 65 mora counted 81 when the user asked, a dictated notation fragment was applied by rewriting the whole script in hiragana and even then the katakana character was lost, spending a generation the user called wasted, a question placed in the spoken line was treated as a caption, and a person generated from an average face was feminised although the user had not said female. The skill taught plan and verification but not counting before presenting, exact-fragment notation with a diff check, text locus, or carrying unnamed attributes unchanged, so those steps were added. On 2026-12-17 an edit jumped from confirmed cut points toward a final version twice and the user stopped it both times, asking to confirm the cut first and then the font and its kanji, before naming the confirmed shadow for the final render. The same window a transparency morph was rejected for heavy ghosting. The skill taught plan-first generation but not element-by-element editing gates or visual-before-measurement morphing, so those steps were added. On 2026-12-18 a one-tool report built from the ten images of that run was padded with other material and an older sample made under a different prompt, and the user told it to stop adding extras. The same day a revised image re-attached under the same file name still displayed as the old version, which the user said was the fifth time since the previous day. On 2026-12-19 moving the nearest angle and expression reference to the front transformed the survivors in one series and led in another, while a third preferred anchor first and a fourth tied, so reference order is a per-series tested variable rather than a fixed habit. The skill taught plan, exactness and verification but not requested-set-only delivery, fresh revision names, or reference-order testing, so those steps were added. On 2026-12-19 a CM assembled from existing reels used much material the user had not seen, although face measurement was available, and a final-screen line and call-to-action material entered the body, so the user asked why use was not confirmed first instead of generating at once. On 2026-12-20 a remake began before its scenario was confirmed, an intentless decoration was placed as the hook, text slid out of frame and was clipped at both edges, and a face crop changed scale, and the user asked for understanding to be confirmed before making and for inspection before showing. The same day three manga pages needed speech-bubble tail fixes, including one page with two tails. The skill taught plan-first generation and full-duration verification but not confirming understanding and candidate material before assembly, or page-by-page inspection of text, tails and crop scale, so those steps were added.
+  review_after: '2027-01-19T17:25:00+09:00'
+  reviewed_at: '2026-12-20T17:25:00+09:00'
+  run_id: sirun_7413c9f4c7314ea29f4ed6e886e01687

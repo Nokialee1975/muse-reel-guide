@@ -1,0 +1,53 @@
+# Monitor a live threshold without flooding alerts
+
+## Agree the watch before it starts
+
+- Agree the thresholds, the direction of each crossing, the step size, and the hysteresis band with the user before monitoring starts.
+
+- Agree the minimum interval between alerts, the batch size for progress reports, and the stop condition before monitoring starts.
+
+- Record the entry price, the starting balance, and the source of truth for profit before the first check.
+
+- Record what ends the watch, such as a balance floor, a price break, or a user close instruction.
+
+## Alert once per crossing
+
+- Send one alert when a level is crossed and then disarm that level until it re-arms.
+
+- Re-arm a level only after the price has moved back beyond the hysteresis band on the other side.
+
+- Combine crossings that happen inside the minimum interval into one short summary instead of sending one alert per crossing.
+
+- Send no further alert for a level while the price stays inside its band.
+
+## Report batch progress on a fixed cadence
+
+- Report progress in the agreed batch size and at the agreed cadence instead of reporting every run or every bet.
+
+- Reconcile any displayed profit against the change in balance and keep the balance as the basis for the report.
+
+- Name any gap between a displayed total and the balance change instead of silently picking one figure.
+
+- Separate an external credit from trading profit and loss in every report that includes both.
+
+- Report dips, recoveries, and an underwater close plainly with the entry and closing values and no invented profit figure.
+
+## Stop and close cleanly
+
+- Stop all monitoring as soon as the balance floor is reached, the user closes the position, or the agreed break level is passed.
+
+- Confirm in the closing report that monitoring has stopped and name the final state against the entry.
+
+- Leave the watch armed for no level after it has stopped.
+
+## Available connectors
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Widen the step size or the hysteresis band when crossings arrive faster than the user can act on them.
+
+- Switch a fast moving watch to a fixed interval summary when single crossing alerts stop adding decisions.

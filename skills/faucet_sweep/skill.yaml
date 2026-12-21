@@ -1,0 +1,22 @@
+name: faucet_sweep
+title: Hourly faucet sweep
+description: Claim faucet rewards across many sites in one unattended sweep, skipping blocked sites instead of waiting, and report the result per site.
+category: Finance
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  needs_review: false
+  reviewed_at: 2026-11-15T00:59:37.406985+00:00
+  review_after: 2026-11-29T00:59:37.406985+00:00
+  evidence_handles:
+  - 1dd8be09
+  - e8e42940
+  - assistant-msg-5fd478c4
+  - assistant-msg-14d18998
+  measurement:
+    proxy_metric_id: faucet_sweep_success_rate
+    success_criterion: Over the 14 day window, no sweep retries a human check on a site that reported limited in a prior sweep, and no new rate-limit recurrence is attributed to sweep retries. Fewer than five sweeps in the window makes the verdict inconclusive and the skill stays.
+    window_days: 14
+  rationale: 'Suipick entered a limited state after the hourly sweep kept attempting its human check, with the user noting the limit and the excess attempts (messages 1dd8be09, e8e42940) and the assistant diagnosing the accumulation across sweeps (assistant-msg-5fd478c4). The next sweep applied skip without repeating attempts (assistant-msg-14d18998). The current faucet_sweep text already says skip at once and leave a stalled site for the next sweep, which is the gap: a stalled site returning every hour is exactly how the attempts accumulated. The update adds only the cross-sweep cooldown for a site that reports a limit, with the stalled-versus-limited distinction stated so the new rule does not fight the existing one.'
+  run_id: sirun_4f90d0b74a9e465e83637ea2004f2d27

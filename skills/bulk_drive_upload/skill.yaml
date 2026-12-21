@@ -1,0 +1,27 @@
+name: bulk_drive_upload
+title: Bulk Drive Upload
+description: Upload a large set of files to Google Drive in bounded batches, checking the uploader account quota first and verifying what actually landed.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-48651960-0375-43a9-8b74-f97d86649f56
+  - message:assistant-msg-7c705804-d8cf-4a88-803c-da27aa6c46c0
+  - message:assistant-msg-20e57b38-3b45-4b6e-ae96-c20d7c9df997
+  - message:assistant-msg-e1f09b78-0ff0-a23f-6aa5-a3966c539c72
+  - message:assistant-msg-01bf2c7a-294b-3b62-2622-a25ed150e410
+  - cron_run:cd611141-6cfe-4d4d-8756-baef256d4224
+  - cron_run:31c84f68-343d-4bdf-92c2-d77e67076026
+  - /opt/hatch/connectors/google_drive/CONNECTOR.md
+  - ~/workspace/custom-connectors/custom.google_drive_ownership/CONNECTOR.md
+  measurement:
+    proxy_metric_id: bulk_drive_upload_success_rate
+    success_criterion: Over the 30 day window, bulk Drive uploads that use the skill check the connected uploader account free space before starting, do not start a batch whose total size exceeds that free space, size batches to finish inside the run time budget, and report only items verified in the destination, with no upload run started against a full uploader quota and no approval card flood left unreported. Fewer than two bulk uploads in the window makes the verdict inconclusive and the skill stays.
+    window_days: 30
+  needs_review: false
+  rationale: 'The sorted iCloud stills upload failed on a quota rule no current document teaches: 1,378 of 7,203 files (2.32GB) were uploaded into a folder owned by another account before learning the files consumed the uploader leenokia1975 quota, not the folder owner quota, and the uploader account was full, so all 1,378 files were then deleted and the work handed over for the user PC instead. The base Google Drive connector doc has no quota section, and the custom.google_drive_ownership amendment covers only bulk move and trash ownership, not upload quota. The same run flooded the user with one approval card per file until stopped, and the later cleanup cron run timed out on its 1800 second budget. A reusable uploader-side quota check plus bounded batches with saved progress and verified counts stops this waste on the next large upload into a shared folder, and the per-account _share folder pattern makes such uploads recurring. Other candidates were checked and rejected: the caption-vs-video lesson belongs to media_generation_plan_and_verify, still inside its measurement window; the per-segment transcription lesson is a single rescued incident; the keirin 4-pattern switch is a user-decided operational change; the 117 tool failures carry no error detail beyond tool name; and the deterministic repeated-handoff-suppression hypotheses call for prompt or policy changes out of scope for this loop.'
+  review_after: 2026-12-28T00:59:37.475808+00:00
+  reviewed_at: 2026-11-28T00:59:37.475808+00:00
+  run_id: sirun_960ad158a0514e208c458c722bfa8849

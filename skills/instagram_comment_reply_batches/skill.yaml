@@ -1,0 +1,39 @@
+name: instagram_comment_reply_batches
+title: Comment reply batches
+description: Draft and send Instagram and Threads comment replies in approved batches or board sets, with quote-post classification, duplicate checks, pace limits, unique-nickname, declaration and interaction recording and safe resume after a stalled approval.
+category: Communication
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:b6f243de
+  - message:065c6b8e
+  - message:1e90bb62
+  - message:42216f88
+  - message:49a2cd90
+  - message:9b80f937
+  - message:473879ba
+  - message:b1de35f9
+  - message:ebdef912-a7ce-4991-a6ff-d983a4469cde
+  - message:391222f5-abb7-4fec-864b-eec4f95deebd
+  - message:assistant-msg-dfa534aa-5865-3cc4-8f9f-5120186fd05c
+  - message:5e8459d7-78ca-4e12-83ae-4375ee76a0b0
+  - message:9455e90c-c31d-4699-b823-f5049a38241f
+  - message:8e418198-5001-49cc-acb5-fb5ec8ec0548
+  - message:d327d789-2086-4704-a3d3-dee4119bd27e
+  - message:29501d2a-1267-4162-8357-0cfe1112c1f8
+  - message:f8f0c848-746f-4d9f-9390-66a6b172538e
+  - message:88ce9aa3-7e68-4939-af7e-9e1a4ae454b3
+  - message:f17efc90-6faf-46b3-a5fa-60c60d0a8d68
+  - message:a32b73c0-29dc-438b-9800-179e85ef0b61
+  - message:9ef03333-0a12-47d0-a398-7e1bc623ccba
+  measurement:
+    proxy_metric_id: comment_reply_batch_safety_rate
+    success_criterion: Over the 30 day window, comment reply batches that use the skill stay at or under five replies per batch unless the user explicitly authorizes a larger named board set, keep spacing and varied wording, touch the comment content specifically, use only the official connector, target only the user own posts, stop and report on any warning, and send only user approved replies, with zero batches sent without approval and zero warnings ignored. Board sets duplicate-check each target right before sending, record progress after every item, verify a stalled item before resuming, and record declarations and mutual follows in the ledger when they happen or harvest them from done cards on refresh, with zero duplicate replies and zero re-proposals of an already declared nickname or established mutual follow. Nickname candidates are checked for uniqueness against decided, candidate and near-reading names, and a derivation records which part of the account or display name was taken and how it was read, never the declaration date or method. Drafts close on the commenter's own element with no weekday templated sign-off, and the account's own work is written as generation rather than a shoot. Fewer than two batches in the window makes the verdict inconclusive and the skill stays. Quote posts are classified before drafting, with another account quote introduced as that account and never drafted as the user own post, and interaction records are appended by comment id on every board refresh, with zero stale-record reports.
+    window_days: 30
+  needs_review: false
+  rationale: Comment volume overwhelmed the user and delegation began with a first batch of 24 sent and logged at message b6f243de, then a ban concern at message 1e90bb62 led to pace rules at message 065c6b8e of at most five per batch with spacing, varied wording and at most one per person. Platform verification number 01 at messages 42216f88 and 49a2cd90 corrected the five reply cap as a conservative operational cap and not an official safety line, because Meta bans very high frequency engagement with no numeric cap, and added four rules for content specific replies, official connector only, own posts only and stop plus report on warning. The social publishing skill covers post approval in general and the platform connectors cover reply mechanics, but neither teaches the pace cap, the corrected policy status, the content specific rule or the stop rule, so a distinct reusable batch method is needed. Board sets became the working form on 2026-12-15. The user authorized sending the Instagram board drafts as-is and 17 went out, then authorized the Threads board the same way, where the first of 45 duplicated an identical reply posted two minutes earlier, apparently by the user by hand, and the second stalled on an approval card leaving 44 unsent with its outcome to verify on resume. The same day a mutual follow established two days earlier was proposed again and the user found board nickname declarations had not been collected into the ledger, after which refresh harvesting recovered them in batches. The existing skill taught pace and stop rules but not a per-target duplicate check against parallel manual posting, incremental progress with a named resume item, or recording declarations at send and done time, so those steps were added and the scope widened from Instagram to Instagram and Threads board sets. On 2026-12-16 five decided nickname pairs turned out to duplicate each other and the user ruled nicknames unique, and the derivation field had been written as declaration history for hundreds of people before the user corrected it to the naming reason, which part of the account or display name was taken, how it was read, and any collision avoidance. The skill taught recording declarations but not uniqueness checking or what a derivation means, so those rules were added. On 2026-12-17 the user retired a repeated closing pattern that thanked the commenter for viewing on a named weekday morning and promised to work hard at that day creation, asking for it to stop from then on. The skill taught varied wording in general but not that banned sign-off, closing on the person's own element, or writing the account's own work as generation instead of a shoot, so those draft rules were added. On 2026-12-20 the user named a recurring drafting habit on quote posts, where another account quote was written as if it were the user own post, and asked for the own-related and other-account cases to be kept clearly apart, with the other case introducing that account. The same day the user found interaction records had not been updated and asked for the mechanism to be built if none existed. The skill taught declaration recording but not quote classification or per-person interaction records keyed by comment id, so those steps were added.
+  review_after: '2027-01-19T17:25:00+09:00'
+  reviewed_at: '2026-12-20T17:25:00+09:00'
+  run_id: sirun_07f633f9944245ada1e72c28e04d4b96
