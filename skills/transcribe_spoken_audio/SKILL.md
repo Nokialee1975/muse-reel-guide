@@ -106,3 +106,29 @@ https://www.deluxescribe.com/how-to-measure-transcription-accuracy ,
 https://claudelab.net/en/articles/api-sdk/claude-whisper-japanese-silence-hallucination-no-speech-prob-vad-field-notes ,
 https://dev.to/ji_ai/whisper-hallucinations-thanks-for-watching-in-9-of-my-transcripts-go5 ,
 https://mixpeek.com/guides/why-does-whisper-make-up-words-during-silence
+
+### Local runtime that actually runs (第3弾, 2026-12-22)
+
+- Install in a venv, never system Python:
+  `python3 -m venv venv-whisper && venv-whisper/bin/pip install faster-whisper 'av<18'`
+  The `av<18` pin is load-bearing: av 19.1.0 breaks faster-whisper
+  1.2.1 (`av.open()` rejects `metadata_errors`). Verified 2026-12-22.
+- Run the bundled script instead of re-deriving settings:
+  `venv-whisper/bin/python scripts/transcribe_audio.py <clip> --language ja`
+  It fixes model `small` (multilingual; never an `.en` model for
+  Japanese), CPU int8, the 第2弾 VAD settings, and prints JSON with
+  the settings that ran, segment timestamps, `no_speech_prob`,
+  `avg_logprob`, and a hallucination flag (known phrase AND
+  no_speech_prob > 0.5; flagged, not deleted). `--word-timestamps`
+  locates insertions and the cut point.
+- First run downloads the model (~464 MB cache); provision it before
+  offline/batch work. Short clips transcribe in ~11 s including load.
+- Coined catchphrases score substitutions even when spoken correctly
+  (「あべし」heard as「安倍し」). List known coined words before scoring
+  or accept them explicitly; never edit the script to match the
+  recognizer. Worked runs in `examples/local-runtime-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://github.com/SYSTRAN/faster-whisper/tree/ae1e6d9883fdae52359e64be3c2121b5c7ab0cc1 ,
+https://smartscope.blog/en/generative-ai/foundations/whisper-local-cpu-implementation/ ,
+https://normanargueta.io/blog/japanese-subtitle-generator-faster-whisper/
