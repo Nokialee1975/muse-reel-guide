@@ -1777,3 +1777,70 @@ class ScratchSurfaceLoudnessTest(unittest.TestCase):
             self.assertGreater(report2["lra_lu"], 3.0)
             self.assertFalse(report2["lra_stable"])
             self.assertIsNotNone(report2["peak_to_loudness_db"])
+
+
+class ColorWashTransitionTests(unittest.TestCase):
+    """color_wash正式型（2026-12-22）: 実績値既定のproduction転換。"""
+
+    def test_endpoints_and_midpoint_tint(self):
+        a = Image.new("RGBA", (200, 320), (40, 60, 100, 255))
+        b = Image.new("RGBA", (200, 320), (20, 90, 70, 255))
+        transition = {"type": "color_wash", "color": "#e96ea8"}
+        self.assertEqual(
+            transition_frame(a, b, 0, transition).getpixel((100, 160)),
+            (40, 60, 100, 255))
+        self.assertEqual(
+            transition_frame(a, b, 1, transition).getpixel((100, 160)),
+            (20, 90, 70, 255))
+        # 中央（p=0.5）では前場面が色付け45%で染まっている。
+        mid = transition_frame(a, b, 0.5, transition).getpixel((100, 160))
+        expected = tuple(
+            round(v * 0.55 + c * 0.45)
+            for v, c in zip((40, 60, 100), (233, 110, 168)))
+        for got, want in zip(mid[:3], expected):
+            self.assertAlmostEqual(got, want, delta=2)
+        # 後半の途中では次場面が現れつつ色付けが残る。
+        late = transition_frame(a, b, 0.75, transition).getpixel((10, 160))
+        self.assertNotEqual(late[:3], (20, 90, 70))
+        self.assertGreater(late[0], 20)
+
+    def test_validation_defaults_and_rejects(self):
+        recipe = {
+            "output": {"width": 320, "height": 568, "fps": 12},
+            "segments": [
+                {"type": "solid", "color": [40, 60, 100], "duration": 2.9,
+                 "transition": {"type": "color_wash"}},
+                {"type": "solid", "color": [20, 90, 70], "duration": 2.9},
+            ],
+        }
+        validated = validate_recipe(recipe, base_dir=".")
+        transition = validated["segments"][0]["transition"]
+        self.assertEqual(transition["duration"], 1.1)
+        self.assertEqual(transition["tint"], 0.45)
+        self.assertEqual(transition["direction"], "from_left")
+        for bad in ({"type": "color_wash", "tint": 1.5},
+                    {"type": "color_wash", "direction": "diagonal"},
+                    {"type": "color_wash", "color": "pinkish"}):
+            recipe["segments"][0]["transition"] = bad
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=".")
+
+    def test_example_recipe_and_sfx_defaults(self):
+        from reelkit.production import (
+            transition_pitch_glide, transition_sfx_cues,
+            transition_sfx_defaults)
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_color_wash.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        cues = transition_sfx_cues(validated)
+        self.assertEqual(len(cues), 2)
+        self.assertEqual(cues[0]["transition_type"], "color_wash")
+        self.assertEqual(cues[0]["axis"], "horizontal")
+        self.assertNotIn("pitch_glide_semitones", cues[0])
+        self.assertEqual(cues[1]["axis"], "vertical")
+        self.assertEqual(cues[1]["pitch_glide_semitones"], 8.0)
+        defaults = transition_sfx_defaults({"type": "color_wash"})
+        self.assertLess(defaults["volume"], 0.22)
+        self.assertEqual(transition_pitch_glide(
+            {"type": "color_wash", "direction": "from_top"}), -8.0)

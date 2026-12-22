@@ -1035,3 +1035,24 @@ scratchの面・圧力:
 - 作例は `examples/recipe_true_peak_lra.json`
   （`--check` で警告なし。レンダリング後に loudness_report で
   -1 dBTP の余白とLRAを見る）。
+
+## color_wash正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった color_wash を production 転換として正式型化した。
+あるさんのクリスマスリール12本の実績値（色付け45%・幕移動1.1秒・
+写真表示1.5〜2秒・等倍固定）を既定にする。
+
+- レシピ: `"transition": {"type": "color_wash", "duration": 1.1,
+  "color": "#e96ea8", "tint": 0.45, "direction": "from_left"}`。
+  duration / tint / direction は省略可（既定 1.1秒 / 0.45 /
+  from_left）。direction は from_right / from_bottom / from_top も可。
+- 前半で色の幕が前場面を tint だけ染め、後半でもう一度なめて
+  次場面を現す。次場面の色付けは幕の進行で薄れ、完了時は素に戻る。
+- 文字は持たない。日本語テロップは box_caption / slide_in_title を
+  併用し、顔ガードはそちらの face_box で効かせる。
+- 写真の表示尺はセグメント duration から幕の重なりを引いた分。
+  1.5〜2秒見せるなら duration = 表示尺 + 1.1秒。
+- 転換whoosh既定は柔らかく小さめ（volume 0.15、ピークは幕の中央）。
+  縦方向は明るさグライド付き（from_bottom +8 / from_top -8半音）。
+- 単体関数 color_wash の tint 既定も0.45、サンプル文言は日本語化。
+- 作例は `examples/recipe_color_wash.json`。

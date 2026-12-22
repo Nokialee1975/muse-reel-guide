@@ -166,20 +166,25 @@ def _wash_mask(p, direction, width=720, height=1280, soft=40):
 
 def color_wash(out_path, bg_path=None,
                colors=(PINK, LAVENDER, SKY),
-               texts=(("Summer is here so...", False),
-                      ("Kick off your shoes!", False),
-                      ("30% OFF", True)),
+               texts=(("静かな夜が、", False),
+                      ("好きなの。", False),
+                      ("全部AI", True)),
                directions=None,
-               duration=4.5, tint=0.55, darken=0.9, fps=FPS,
+               duration=4.5, tint=0.45, darken=0.9, fps=FPS,
                fade_out=True):
     """半透明の色パネルが写真の上をなめ、写真がその色に染まっていく。
 
     元ネタ: Boosted ネイルサロン動画。パネルが画面を横切るにつれ、
     写真が新しい色に染まる。テキストはパネルと一緒に動く。
     colors: 1パスごとの染め色。texts: (文言, 太字セリフか) の列。
+    サンプル文言は必ず自分のものに置き換えること。
     directions: パスごとの方向 ('from_left' / 'from_right' /
     'from_bottom' / 'from_top')。None のときは全部 'from_left'
     (従来通り)。元ネタの1本目は右→左→下→右と方向が変わる。
+    tint既定0.45は、あるさんのクリスマスリール12本の実績値
+    （色付け45%）。写真同士の転換として使う正式型は
+    reelkit.production の transition {"type": "color_wash"}
+    （幕尺既定1.1秒、文字なし。テロップは box_caption 等を併用）。
     """
     photo = load_bg(bg_path, (W, H), darken).convert("RGB")
     n_pass = len(colors)

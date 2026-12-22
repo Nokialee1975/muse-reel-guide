@@ -102,14 +102,38 @@ from reelkit import color_wash
 from reelkit.boosted import PINK, LAVENDER, SKY
 
 # 元ネタ1本目の方向そのまま: 右から・左から・下から
+# サンプル文言は必ず自分のものに置き換える
 color_wash("out.mp4",
            colors=(PINK, LAVENDER, SKY),
-           texts=(("Summer is here so...", False),
-                  ("Kick off your shoes!", False),
-                  ("30% OFF", True)),
+           texts=(("静かな夜が、", False),
+                  ("好きなの。", False),
+                  ("全部AI", True)),
            directions=("from_right", "from_left", "from_bottom"),
            duration=3.0)
 ```
+
+写真同士の転換として使う正式型は production レシピの転換
+`color_wash`（2026-12-22 追加）。あるさんのクリスマスリール12本の
+実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
+既定にしている。前半で色の幕が前場面を染め、後半でもう一度なめて
+次場面を現す。文字は持たないので、日本語テロップは `box_caption` /
+`slide_in_title` を併用し、顔ガードはそちらの `face_box` で効かせる。
+
+```json
+{"source": "photo1.jpg", "type": "image", "duration": 2.6,
+ "overlays": [{"type": "box_caption", "text": "静かな夜が、好きなの。",
+               "start": 0.2, "duration": 1.6}],
+ "transition": {"type": "color_wash", "duration": 1.1,
+                "color": "#e96ea8", "tint": 0.45,
+                "direction": "from_left"}}
+```
+
+- `duration` 省略時は1.1秒、`tint` 省略時は0.45、`direction` は
+  `from_left`（既定）/ `from_right` / `from_bottom` / `from_top`。
+- 写真の表示尺はセグメント `duration` から転換の重なりを引いた分。
+  1.5〜2秒見せたいときは `duration` を表示尺+1.1秒にする。
+- 転換whooshを有効にすると、柔らかい小さめの音が幕の中央に付く。
+  縦方向（`from_bottom` / `from_top`）は明るさグライド付き。
 
 `end_card` の使い方:
 

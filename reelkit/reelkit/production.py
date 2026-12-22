@@ -68,7 +68,17 @@ GOLD = (184, 147, 63, 255)
 WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
-TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep"}
+TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
+                    "color_wash"}
+
+# color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
+# 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
+# 既定にする。写真表示の尺はセグメントdurationで指定する。
+COLOR_WASH_DEFAULT_DURATION = 1.1
+COLOR_WASH_DEFAULT_TINT = 0.45
+COLOR_WASH_DEFAULT_COLOR = (233, 110, 168, 255)
+COLOR_WASH_DIRECTIONS = ("from_left", "from_right",
+                         "from_bottom", "from_top")
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
                  "chapter_title"}
@@ -890,9 +900,27 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             ttype = transition.get("type")
             if ttype not in TRANSITION_TYPES:
                 raise RecipeError(f"未対応のtransitionです: {ttype!r}")
-            tdur = transition.get("duration", 0.6)
+            tdur = transition.get(
+                "duration",
+                COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
+                else 0.6)
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
+            if ttype == "color_wash":
+                tint = transition.get("tint", COLOR_WASH_DEFAULT_TINT)
+                if not _is_number(tint) or not 0.0 <= tint <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.tint は0〜1で指定してください")
+                transition["tint"] = float(tint)
+                direction = transition.get("direction", "from_left")
+                if direction not in COLOR_WASH_DIRECTIONS:
+                    raise RecipeError(
+                        f"segments[{i}].transition.direction が不正です: "
+                        f"{direction!r}")
+                transition["direction"] = direction
+                # 色の形式はここで検証する（描画時に落とさない）。
+                parse_color(transition.get("color"),
+                            COLOR_WASH_DEFAULT_COLOR)
             next_duration = segments[i + 1].get("duration")
             if _is_number(next_duration) and tdur >= min(duration, next_duration):
                 raise RecipeError("transitionは前後のセグメントより短くしてください")
@@ -997,6 +1025,10 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
                     "length_max": 0.7, "volume": 0.17, "peak_ratio": 0.55},
     "chevron_sweep": {"length_factor": 0.9, "length_min": 0.3,
                       "length_max": 0.8, "volume": 0.20, "peak_ratio": 0.58},
+    # color_washは色の幕がなめる柔らかい転換。幕尺1.1秒に対して
+    # whooshは短く小さく、ピークは中央（色が最も乗る時刻）。
+    "color_wash": {"length_factor": 0.7, "length_min": 0.3,
+                   "length_max": 0.8, "volume": 0.15, "peak_ratio": 0.5},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -1051,7 +1083,7 @@ def transition_pitch_glide(transition: dict[str, Any]) -> float:
     "pitch_glide_semitones" が常に優先し、0で無効化できる。
     """
     ttype = transition.get("type")
-    if ttype == "slide_panel":
+    if ttype in ("slide_panel", "color_wash"):
         return slide_panel_pitch_glide(transition.get("direction"))
     if ttype == "chevron_wipe":
         direction = str(transition.get("direction", "down"))
@@ -1547,6 +1579,10 @@ def transition_sfx_cues(recipe: dict[str, Any],
             # 明るさグライドは付けない（transition_pitch_glide参照）。
             cue["direction"] = "right_to_left"
             cue["axis"] = "horizontal"
+        elif transition.get("type") == "color_wash":
+            cue["direction"] = str(
+                transition.get("direction", "from_left"))
+            cue["axis"] = slide_panel_axis(transition.get("direction"))
         # 第12〜13弾: 縦移動の転換は移動方向へピッチ（明るさ）を
         # グライドさせる。横移動は中立。明示指定が優先し、
         # 0で無効化できる。
@@ -4184,6 +4220,75 @@ def chevron_sweep_frame(a: Image.Image, b: Image.Image, p: float,
     return frame
 
 
+def _wash_front_mask(q: float, direction: str,
+                     width: int, height: int) -> np.ndarray:
+    """幕の進行 q (0→1) で、幕が通り過ぎた側=1 のマスク (H,W)。
+
+    境目は柔らかく（720幅で約40px）ぼかす。direction は幕の
+    入ってくる側: from_left は境目が左→右へ進む。
+    """
+    soft = max(8.0, 40.0 * width / 720.0)
+    if direction in ("from_bottom", "from_top"):
+        ys = np.arange(height, dtype=np.float32)
+        if direction == "from_bottom":
+            front = 1.1 * height - 1.2 * height * q
+            m = (ys - front + soft / 2) / soft
+        else:
+            front = -0.1 * height + 1.2 * height * q
+            m = (front + soft / 2 - ys) / soft
+        m = np.clip(m, 0.0, 1.0)
+        m = m * m * (3 - 2 * m)
+        return np.repeat(m[:, None], width, axis=1)
+    xs = np.arange(width, dtype=np.float32)
+    if direction == "from_right":
+        front = 1.1 * width - 1.2 * width * q
+        m = (xs - front + soft / 2) / soft
+    else:  # from_left
+        front = -0.1 * width + 1.2 * width * q
+        m = (front + soft / 2 - xs) / soft
+    m = np.clip(m, 0.0, 1.0)
+    m = m * m * (3 - 2 * m)
+    return np.repeat(m[None, :], height, axis=0)
+
+
+def color_wash_frame(a: Image.Image, b: Image.Image, p: float,
+                     transition: dict[str, Any]) -> Image.Image:
+    """color_wash転換: 色の幕が写真をなめて次の写真へ切り替える。
+
+    前半で幕が前場面を tint（既定0.45）だけ色に染め、後半で幕が
+    もう一度なめて次場面を現す。次場面の色付けは幕の進行とともに
+    薄れて、転換完了時は素の次場面になる。文字は持たせない
+    （日本語テロップは box_caption / slide_in_title を併用し、
+    顔ガードはそちらの face_box で効かせる）。
+    既定の幕尺1.1秒・色付け45%は、あるさんのクリスマスリール
+    12本の実績値。写真の表示尺（1.5〜2秒）はセグメント側で指定。
+    """
+    width, height = a.size
+    color = parse_color(transition.get("color"),
+                        COLOR_WASH_DEFAULT_COLOR)
+    tint = float(transition.get("tint", COLOR_WASH_DEFAULT_TINT))
+    direction = str(transition.get("direction", "from_left"))
+    if direction not in COLOR_WASH_DIRECTIONS:
+        direction = "from_left"
+    solid = np.asarray(
+        Image.new("RGB", (width, height), color[:3]), dtype=np.float32)
+    a_arr = np.asarray(a.convert("RGB"), dtype=np.float32)
+    tinted_a = a_arr * (1 - tint) + solid * tint
+    if p < 0.5:
+        q = ease_in_out(clamp01(p / 0.5))
+        m = _wash_front_mask(q, direction, width, height)[:, :, None]
+        arr = tinted_a * m + a_arr * (1 - m)
+    else:
+        q = ease_in_out(clamp01((p - 0.5) / 0.5))
+        b_arr = np.asarray(b.convert("RGB"), dtype=np.float32)
+        # 次場面は色付けが乗った状態で現れ、幕の終わりで素に戻る。
+        tinted_b = b_arr * (1 - tint * (1 - q)) + solid * (tint * (1 - q))
+        m = _wash_front_mask(q, direction, width, height)[:, :, None]
+        arr = tinted_b * m + tinted_a * (1 - m)
+    return Image.fromarray(
+        np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4197,6 +4302,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return slide_panel_frame(a, b, p, transition)
     if ttype == "chevron_sweep":
         return chevron_sweep_frame(a, b, p, transition)
+    if ttype == "color_wash":
+        return color_wash_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
