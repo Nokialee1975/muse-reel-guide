@@ -20,6 +20,10 @@
 
 - Send no further alert for a level while the price stays inside its band.
 
+- Record each value's fetch time and a freshness limit. Never alert from a stale value; report it as unconfirmed instead.
+- Persist alerted levels and re-arm state to a file, so a restart does not re-send the same alert.
+- When one check jumps over several levels at once, send one combined summary, not one alert per level.
+
 ## Report batch progress on a fixed cadence
 
 - Report progress in the agreed batch size and at the agreed cadence instead of reporting every run or every bet.
