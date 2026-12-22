@@ -41,14 +41,26 @@
   .btn.sub { background: #26221d; }
   .btn.ghost { background: #fff; color: #26221d; border: 1px solid #e3ddd2; }
   .note { font-size: 12px; color: #8a8172; margin-top: 10px; }
-  .acct { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0eadf; font-size: 14px; }
+  .acct { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0eadf; font-size: 14px; }
   .acct:last-child { border-bottom: none; }
-  .acct a { color: #b3543f; text-decoration: none; font-weight: 600; }
+  .acct > span { flex: 1; min-width: 0; }
+  .acct a { flex: none; white-space: nowrap; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 7px 16px; border-radius: 999px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); box-shadow: 0 2px 8px rgba(220,39,67,.35); }
+  .acct a:active { transform: scale(.96); }
+  .acct label { flex: none; white-space: nowrap; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .acct input[type="checkbox"] { width: 20px; height: 20px; accent-color: #b3543f; }
+  #inapp-warn { display: none; background: #fff3e6; border: 2px solid #e6683c; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; }
+  #inapp-warn b { color: #c2410c; font-size: 15px; }
+  #inapp-warn p { margin-top: 6px; }
   footer { margin-top: 20px; font-size: 12px; color: #8a8172; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div id="inapp-warn">
+    <b>⚠️ Instagramの中で開いています</b>
+    <p>このままだと、入力内容やフォローのチェックが保存されません。必ず外部ブラウザで開いてください。</p>
+    <p>開き方：右上の「…」→「外部ブラウザで開く」をタップ（SafariやChromeで開きます）。</p>
+  </div>
   <h1>初心者🔰向け｜画像・動画生成から編集まで｜生成AIインスタリール作成ガイド（Muse版）</h1>
   <p class="lead">Muse に写真と指示文を渡すだけで作るインスタリール。ないけどありそうな季節の1本を、全部 Muse で。</p>
   <a class="appbtn" href="https://muse.ai" target="_blank" rel="noopener">Muse を開く</a>
@@ -492,6 +504,15 @@ const FRIENDS = [
     document.querySelectorAll("#tab-guide > section").forEach(sec => { sec.style.display = ""; });
   });
 })();
+
+// Instagram等のアプリ内ブラウザ検知
+if (/Instagram|FBAN|FBAV|FB_IAB|Line\//.test(navigator.userAgent)) {
+  $("inapp-warn").style.display = "block";
+  // 外部ブラウザ等へ遷移したら、アプリ内ブラウザ側は元の画面に戻す（試行）
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { try { window.close(); } catch(e) {} try { history.back(); } catch(e) {} }
+  });
+}
 </script>
 </body>
 </html>
