@@ -26,6 +26,10 @@
 
 - Stop and ask the user when the unexplained gap grows instead of moving on.
 
+- Report candidate counts as both messages and threads, and say which unit each number uses. Gmail search counts messages; the inbox display counts threads.
+- Before moving, state protection rules as exclusions (unread, named senders, named labels, last N days) and include the excluded count in the sample shown for approval.
+- Label before archiving as the standard route, so the moved set can be searched and restored in bulk later.
+
 ## Move in bounded batches and handle limits
 
 - Move in small batches and report progress after each batch.
