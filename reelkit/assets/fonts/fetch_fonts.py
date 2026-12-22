@@ -26,7 +26,10 @@ def main() -> None:
             print(f"skip {name}")
             continue
         print(f"fetch {name}")
-        urllib.request.urlretrieve(BASE + rel, dest)
+        req = urllib.request.Request(
+            BASE + rel, headers={"User-Agent": "Mozilla/5.0 (reelkit fetch_fonts)"})
+        with urllib.request.urlopen(req) as resp, open(dest, "wb") as f:
+            f.write(resp.read())
     print("done")
 
 if __name__ == "__main__":

@@ -1,0 +1,60 @@
+{
+ "name": "spin_frame / stack_frames正式型の作例（素材不要、solidのみ。実制作では写真セグメントに差し替え）",
+ "output": {
+  "width": 720,
+  "height": 1280,
+  "fps": 30
+ },
+ "segments": [
+  {
+   "type": "solid",
+   "color": [
+    38,
+    52,
+    92
+   ],
+   "duration": 2.6,
+   "overlays": [
+    {
+     "type": "box_caption",
+     "text": "写真カードで、次の場面へ。",
+     "start": 1.1,
+     "duration": 1.3
+    }
+   ],
+   "transition": {
+    "type": "spin_frame"
+   }
+  },
+  {
+   "type": "solid",
+   "color": [
+    24,
+    68,
+    64
+   ],
+   "duration": 2.6,
+   "overlays": [
+    {
+     "type": "box_caption",
+     "text": "色枠を重ねて、回ってくる。",
+     "start": 1.1,
+     "duration": 1.3
+    }
+   ],
+   "transition": {
+    "type": "stack_frames"
+   }
+  },
+  {
+   "type": "end_card",
+   "duration": 3.0,
+   "title": "Nokia Lee",
+   "subtitle": "ちなみに、全部AIです。",
+   "handle": "@nokia_lee_"
+  }
+ ],
+ "transition_sfx": {
+  "kind": "whoosh"
+ }
+}

@@ -69,7 +69,7 @@ WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
 TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
-                    "color_wash"}
+                    "color_wash", "spin_frame", "stack_frames"}
 
 # color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
 # 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
@@ -79,9 +79,38 @@ COLOR_WASH_DEFAULT_TINT = 0.45
 COLOR_WASH_DEFAULT_COLOR = (233, 110, 168, 255)
 COLOR_WASH_DIRECTIONS = ("from_left", "from_right",
                          "from_bottom", "from_top")
+
+# spin_frame / stack_frames正式型（2026-12-22）: どちらも「次場面の
+# 写真カードが回転・拡大して画面を覆う」転換で、違いは枠の形と
+# 開始スケール・背景色だけ。共通実装で2型として正式化する。
+# 既定値は単体関数（boosted.spin_frame / stack_frames）の実測寄り
+# （傾き-28度、spin開始0.55倍・桃+白枠・白背景、stack開始0.12倍・
+# オレンジ/青/白の重ね枠・赤背景）。転換尺だけは単体の回転時間
+# （2.0/1.5秒）だと重なりが長すぎるため1.0/0.9秒に縮めた。
+CARD_SPIN_TYPES = ("spin_frame", "stack_frames")
+CARD_SPIN_DEFAULT_DURATION = {"spin_frame": 1.0, "stack_frames": 0.9}
+CARD_SPIN_DEFAULT_ANGLE = -28.0
+CARD_SPIN_DEFAULT_SCALE_START = {"spin_frame": 0.55, "stack_frames": 0.12}
+CARD_SPIN_DEFAULT_BG = {"spin_frame": (255, 255, 255, 255),
+                        "stack_frames": (252, 65, 64, 255)}
+CARD_SPIN_DEFAULT_FRAMES = {
+    "spin_frame": [(252, 196, 128, 255), (255, 255, 255, 255)],
+    "stack_frames": [(255, 189, 84, 255), (79, 142, 255, 255),
+                     (255, 255, 255, 255)],
+}
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title"}
+                 "chapter_title", "rainbow_lyric"}
+
+# rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
+# 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
+# productionオーバーレイ化。箱なし・傾き・はみ出しスクロールで、
+# keyword_caption（箱＋キーワード強調・ナレーション連動）とは
+# 役割を分ける。既定値は単体関数の実測寄り（間隔0.55秒・傾き-3度・
+# 虹1周4秒）。
+RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
+RAINBOW_LYRIC_DEFAULT_TILT = -3.0
+RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
 
 
 class RecipeError(ValueError):
@@ -766,6 +795,51 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                     raise RecipeError(
                         f"segments[{i}].overlays[{j}].face_box は"
                         "正規化した4数値で指定してください")
+            if otype == "rainbow_lyric":
+                # 言葉は words（配列）か text（空白区切り）。日本語は
+                # 空白で区切って渡す（例 "静かな 夜が、 好きなの。"）。
+                words = overlay.get("words")
+                if words is None and str(overlay.get("text", "")).strip():
+                    words = str(overlay["text"]).split()
+                if (not isinstance(words, list) or not words
+                        or not all(isinstance(w, str) and w.strip()
+                                   for w in words)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}] には words（文字列の"
+                        "配列）か text（空白区切り）が必要です")
+                overlay["words"] = [str(w) for w in words]
+                interval = overlay.get(
+                    "word_interval", RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL)
+                if not _is_number(interval) or float(interval) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].word_interval は"
+                        "正の秒数で指定してください")
+                overlay["word_interval"] = float(interval)
+                tilt = overlay.get("tilt", RAINBOW_LYRIC_DEFAULT_TILT)
+                if not _is_number(tilt) or not -15 <= float(tilt) <= 15:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].tilt は"
+                        "-15〜15度で指定してください")
+                overlay["tilt"] = float(tilt)
+                hue_period = overlay.get(
+                    "hue_period", RAINBOW_LYRIC_DEFAULT_HUE_PERIOD)
+                if not _is_number(hue_period) or float(hue_period) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].hue_period は"
+                        "正の秒数で指定してください")
+                overlay["hue_period"] = float(hue_period)
+                if overlay.get("position", "top") not in ("top", "bottom"):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].position は"
+                        " top / bottom で指定してください")
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
             if otype == "lower_third":
                 # 第7弾: 名前・肩書き／出典の札。顔と安全ゾーンを避け、
                 # 左のアクセント帯＋名前＋補助行で出す。
@@ -903,7 +977,7 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             tdur = transition.get(
                 "duration",
                 COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
-                else 0.6)
+                else CARD_SPIN_DEFAULT_DURATION.get(ttype, 0.6))
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
             if ttype == "color_wash":
@@ -921,6 +995,31 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                 # 色の形式はここで検証する（描画時に落とさない）。
                 parse_color(transition.get("color"),
                             COLOR_WASH_DEFAULT_COLOR)
+            if ttype in CARD_SPIN_TYPES:
+                angle = transition.get("angle_start",
+                                       CARD_SPIN_DEFAULT_ANGLE)
+                if not _is_number(angle) or not -90 <= angle <= 90:
+                    raise RecipeError(
+                        f"segments[{i}].transition.angle_start は"
+                        "-90〜90で指定してください")
+                transition["angle_start"] = float(angle)
+                scale = transition.get(
+                    "scale_start", CARD_SPIN_DEFAULT_SCALE_START[ttype])
+                if not _is_number(scale) or not 0.05 <= scale <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.scale_start は"
+                        "0.05〜1.0で指定してください")
+                transition["scale_start"] = float(scale)
+                parse_color(transition.get("bg_color"),
+                            CARD_SPIN_DEFAULT_BG[ttype])
+                frames = transition.get("frame_colors")
+                if frames is not None:
+                    if not isinstance(frames, list) or not frames:
+                        raise RecipeError(
+                            f"segments[{i}].transition.frame_colors は"
+                            "色のリストで指定してください")
+                    for col in frames:
+                        parse_color(col, WHITE)
             next_duration = segments[i + 1].get("duration")
             if _is_number(next_duration) and tdur >= min(duration, next_duration):
                 raise RecipeError("transitionは前後のセグメントより短くしてください")
@@ -1029,6 +1128,12 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
     # whooshは短く小さく、ピークは中央（色が最も乗る時刻）。
     "color_wash": {"length_factor": 0.7, "length_min": 0.3,
                    "length_max": 0.8, "volume": 0.15, "peak_ratio": 0.5},
+    # 写真カードの回転・拡大は着地（画面を覆う時刻）がピーク。
+    "spin_frame": {"length_factor": 0.8, "length_min": 0.35,
+                   "length_max": 0.85, "volume": 0.18, "peak_ratio": 0.65},
+    "stack_frames": {"length_factor": 0.8, "length_min": 0.35,
+                     "length_max": 0.85, "volume": 0.20,
+                     "peak_ratio": 0.65},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -1583,6 +1688,11 @@ def transition_sfx_cues(recipe: dict[str, Any],
             cue["direction"] = str(
                 transition.get("direction", "from_left"))
             cue["axis"] = slide_panel_axis(transition.get("direction"))
+        elif transition.get("type") in CARD_SPIN_TYPES:
+            # 回転は横でも縦でもないので明るさグライドは付けない。
+            cue["axis"] = "rotation"
+            cue["angle_start"] = float(transition.get(
+                "angle_start", CARD_SPIN_DEFAULT_ANGLE))
         # 第12〜13弾: 縦移動の転換は移動方向へピッチ（明るさ）を
         # グライドさせる。横移動は中立。明示指定が優先し、
         # 0で無効化できる。
@@ -3169,10 +3279,13 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = lower_third_layout(size, overlay, warnings)
     elif otype == "chapter_title":
         _layer, layout = chapter_title_layout(size, overlay, warnings)
+    elif otype == "rainbow_lyric":
+        _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
-                          f"lower_third / chapter_title です: {otype!r}")
+                          "lower_third / chapter_title / "
+                          f"rainbow_lyric です: {otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3546,6 +3659,145 @@ def keyword_caption_layout(size: tuple[int, int], overlay: dict[str, Any],
     return bundle, layout
 
 
+def rainbow_lyric_layout(size: tuple[int, int], overlay: dict[str, Any],
+                         warnings: list[str]):
+    """rainbow_lyric の実配置と描画用束（2026-12-22正式型）。
+
+    1語ずつ左から増える虹色グラデーションの1行。箱は持たず、傾きと
+    影で写真の上でも読めるようにする。行が安全ゾーン幅を超えたら
+    左へスクロールして最新語を見せる（単体関数と同じ挙動）。
+    配置は安全ゾーン内・上寄り（position="bottom" で下寄り）で、
+    face_box があれば顔ガードと両立する位置を探す。
+    """
+    width, height = size
+    words = [str(w) for w in overlay.get("words")
+             or str(overlay.get("text", "")).split()]
+    font_size = int(overlay.get(
+        "font_size", max(28, round(64 * width / 720))))
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    # 短いフレーズはスクロールさせず、まず文字を縮めて1行に収める
+    # （下限40px相当）。それでも収まらない長い行だけスクロールする。
+    min_size = int(overlay.get("min_font_size", max(20, round(40 * width / 720))))
+    while True:
+        font = _font(overlay.get("font", JP_SANS_BOLD), font_size)
+        gap = font_size * 0.45
+        widths = [probe.textlength(w, font=font) for w in words]
+        total_w = sum(widths) + gap * max(0, len(words) - 1)
+        if total_w <= width * 0.88 or font_size <= min_size:
+            break
+        font_size = max(min_size, int(font_size * 0.9))
+    line_h = font_size * 1.25
+    visible_w = min(total_w, width * 0.88)
+    center_ratio = float(overlay.get(
+        "center_ratio",
+        0.60 if overlay.get("position", "top") == "bottom" else 0.24))
+    if "x" in overlay or "y" in overlay:
+        box_x = float(overlay.get("x", (width - visible_w) / 2))
+        box_y = float(overlay.get("y", height * center_ratio - line_h / 2))
+    else:
+        try:
+            box_x, box_y, _rect = caption_safe_placement(
+                size, visible_w, line_h,
+                face_box=overlay.get("face_box"),
+                center_ratio=center_ratio)
+        except ValueError as exc:
+            warnings.append(f"rainbow_lyricの安全配置ができません: {exc}")
+            box_x = (width - visible_w) / 2
+            box_y = height * center_ratio - line_h / 2
+    box_rect = [float(box_x), float(box_y),
+                float(box_x + visible_w), float(box_y + line_h)]
+    if overlay.get("face_box") is not None and overlaps_face(
+            tuple(box_rect), overlay["face_box"], size):
+        warnings.append("rainbow_lyricが顔範囲と重なっています")
+    layout = {"type": "rainbow_lyric", "size": tuple(size),
+              "box": box_rect, "text": list(box_rect),
+              "lines": [{"text": " ".join(words), "rect": list(box_rect)}],
+              "words": words, "_font": font}
+    bundle = {"layout": layout, "words": words, "widths": widths,
+              "gap": gap, "total_w": total_w, "font": font,
+              "font_size": font_size}
+    return bundle, layout
+
+
+def _rainbow_strip(width: int, phase: float) -> np.ndarray:
+    """左→右に虹色が流れる (width, 3) uint8。単体関数と同じ彩度・明度。"""
+    import colorsys
+    hues = (np.linspace(0, 1, width, endpoint=False) + phase) % 1.0
+    rgb = np.empty((width, 3), dtype=np.uint8)
+    for i, hue in enumerate(hues):
+        r, g, b = colorsys.hsv_to_rgb(float(hue), 0.85, 0.95)
+        rgb[i] = (int(r * 255), int(g * 255), int(b * 255))
+    return rgb
+
+
+def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
+                        bundle: dict[str, Any], t: float) -> Image.Image:
+    """時刻 t（オーバーレイ内秒）の rainbow_lyric 透明レイヤー。"""
+    width, height = size
+    words = bundle["words"]
+    interval = float(overlay.get(
+        "word_interval", RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL))
+    shown = sum(1 for k in range(len(words)) if t >= k * interval)
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    if not shown:
+        return layer
+    font = bundle["font"]
+    gap = bundle["gap"]
+    widths = bundle["widths"]
+    cum = []
+    tot = 0.0
+    for wd in widths:
+        tot += wd + gap
+        cum.append(tot - gap)
+    line_w = cum[shown - 1]
+    max_w = width * 0.88
+    box = bundle["layout"]["box"]
+    # 中央寄せ。はみ出したら左へスクロール（最新語を右端に残す）。
+    # スクロールは語の登場に合わせて滑らかに寄せる。
+    if line_w <= max_w:
+        x0 = box[0] + (max_w - line_w) / 2 if bundle["total_w"] > max_w \
+            else (width - line_w) / 2
+    else:
+        target = box[0] + max_w - line_w
+        prev_w = cum[shown - 2] if shown >= 2 else line_w
+        prev = box[0] + max_w - prev_w if prev_w > max_w else \
+            (width - prev_w) / 2
+        p = ease_out_cubic(clamp01((t - (shown - 1) * interval) / 0.3))
+        x0 = prev + (target - prev) * p
+    y = box[1]
+    mask = Image.new("L", size, 0)
+    dm = ImageDraw.Draw(mask)
+    x = x0
+    for k in range(shown):
+        # 語ごとに短くフェードイン（登場の切れ目を見せる）
+        a = int(255 * clamp01((t - k * interval) / 0.12))
+        dm.text((x, y), words[k], font=font, fill=a)
+        x += widths[k] + gap
+    tilt = float(overlay.get("tilt", RAINBOW_LYRIC_DEFAULT_TILT))
+    if tilt:
+        mask = mask.rotate(
+            tilt, center=(width // 2, int(y + bundle["font_size"] / 2)),
+            resample=Image.BICUBIC)
+    m = np.asarray(mask).astype(np.float32) / 255.0
+    hue_period = float(overlay.get(
+        "hue_period", RAINBOW_LYRIC_DEFAULT_HUE_PERIOD))
+    strip = _rainbow_strip(width, t / hue_period)
+    out = np.zeros((height, width, 4), dtype=np.uint8)
+    out[..., :3] = strip[None, :, :]
+    out[..., 3] = (m * 255).astype(np.uint8)
+    colored = Image.fromarray(out, "RGBA")
+    if overlay.get("shadow", True):
+        shadow = Image.new("RGBA", size, (0, 0, 0, 0))
+        sh = np.zeros((height, width, 4), dtype=np.uint8)
+        sh[..., 3] = (m * 170).astype(np.uint8)
+        shadow.alpha_composite(
+            Image.fromarray(sh, "RGBA").filter(
+                ImageFilter.GaussianBlur(3)), (2, 3))
+        shadow.alpha_composite(colored)
+        return shadow
+    return colored
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -3908,6 +4160,12 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
                              int((rect[0] + rect[2] + underline_w) / 2),
                              int(y + max(3.0, frame.height * 0.006))],
                             radius=3, fill=color)
+    elif otype == "rainbow_lyric":
+        fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+        if fade_out > 0:
+            frame.alpha_composite(_with_alpha(
+                rainbow_lyric_layer(frame.size, overlay, layer, t),
+                fade_out))
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
         # 読ませ、薄れて去る）。章札も名前札も同じ動きでそろえる。
@@ -4289,6 +4547,89 @@ def color_wash_frame(a: Image.Image, b: Image.Image, p: float,
         np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
 
+def _card_spin_card(b: Image.Image, ttype: str,
+                    frame_colors: list) -> Image.Image:
+    """次場面を写真にした枠付きカード（RGBA）を作る。
+
+    spin_frame: 桃枠+白枠の二重枠で写真を囲む。
+    stack_frames: 色枠を左下へ段々にずらして重ね、写真は右上。
+    """
+    width, height = b.size
+    card_w, card_h = int(width * 0.86), int(height * 0.80)
+    if ttype == "spin_frame":
+        card = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(card)
+        border = max(8, int(width * 0.036))
+        d.rectangle([0, 0, card_w, card_h], fill=frame_colors[0])
+        inner = frame_colors[1] if len(frame_colors) > 1 else WHITE
+        d.rectangle([border, border, card_w - border, card_h - border],
+                    fill=inner)
+        inset = border + max(6, int(width * 0.02))
+        photo = ImageOps.fit(b.convert("RGB"),
+                             (card_w - 2 * inset, card_h - 2 * inset),
+                             Image.LANCZOS)
+        card.alpha_composite(photo.convert("RGBA"), (inset, inset))
+        return card
+    step = max(8, int(width * 0.036))
+    n = len(frame_colors)
+    layer = Image.new("RGBA", (card_w + step * n, card_h + step * (n - 1)),
+                      (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for j, col in enumerate(frame_colors):
+        x0, y0 = step * j, step * (n - 1 - j)
+        d.rectangle([x0, y0, x0 + card_w, y0 + card_h], fill=col)
+    photo = ImageOps.fit(b.convert("RGB"), (card_w, card_h), Image.LANCZOS)
+    layer.alpha_composite(photo.convert("RGBA"), (step * n, 0))
+    return layer
+
+
+def card_spin_frame(a: Image.Image, b: Image.Image, p: float,
+                    transition: dict[str, Any]) -> Image.Image:
+    """spin_frame / stack_frames転換: 写真カードが回転・拡大して覆う。
+
+    背景色は冒頭で前場面から溶け込み、カードは傾き-28度・
+    scale_start倍から回転しつつ拡大して画面を覆い、最後に素の
+    次場面へ溶ける。文字は持たせない（テロップは box_caption 等を
+    併用し、顔ガードはそちらの face_box で効かせる。カード内の
+    写真は次場面そのものなので、顔はカードと一緒に動く）。
+    """
+    ttype = str(transition.get("type", "spin_frame"))
+    width, height = a.size
+    bg = parse_color(transition.get("bg_color"), CARD_SPIN_DEFAULT_BG[ttype])
+    raw_frames = transition.get("frame_colors")
+    if raw_frames:
+        frame_colors = [parse_color(c, WHITE) for c in raw_frames]
+    else:
+        frame_colors = CARD_SPIN_DEFAULT_FRAMES[ttype]
+    angle_start = float(transition.get("angle_start",
+                                       CARD_SPIN_DEFAULT_ANGLE))
+    scale_start = float(transition.get(
+        "scale_start", CARD_SPIN_DEFAULT_SCALE_START[ttype]))
+    # 背景色は最初の2割で前場面から溶け込む（冒頭の跳ねを防ぐ）。
+    bg_in = clamp01(p / 0.2)
+    frame = Image.blend(a.convert("RGB"),
+                        Image.new("RGB", (width, height), bg[:3]),
+                        bg_in).convert("RGBA")
+    q = ease_out_cubic(clamp01(p))
+    card = _card_spin_card(b, ttype, frame_colors)
+    # 覆い切る倍率: カード高が画面高の1.15倍になるまで拡大する。
+    scale_end = (height * 1.15) / card.size[1] / 0.80
+    scale = scale_start + (scale_end - scale_start) * q
+    angle = angle_start * (1 - q)
+    rot = card.rotate(angle, expand=True, resample=Image.BICUBIC)
+    target_h = max(1, int(card.size[1] * 0.80 * scale))
+    nw = max(1, int(rot.size[0] * target_h / rot.size[1]))
+    small = rot.resize((nw, target_h), Image.LANCZOS)
+    frame.alpha_composite(small, ((width - nw) // 2,
+                                  (height - target_h) // 2))
+    # 最後の2割で素の次場面へ溶ける（枠が消えて本編に入る）。
+    out = clamp01((p - 0.8) / 0.2)
+    if out > 0:
+        frame = Image.blend(frame.convert("RGB"), b.convert("RGB"),
+                            ease_in_out(out)).convert("RGBA")
+    return frame
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4304,6 +4645,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return chevron_sweep_frame(a, b, p, transition)
     if ttype == "color_wash":
         return color_wash_frame(a, b, p, transition)
+    if ttype in CARD_SPIN_TYPES:
+        return card_spin_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
@@ -4391,6 +4734,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "chapter_title":
                 layer, layout = chapter_title_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "rainbow_lyric":
+                layer, layout = rainbow_lyric_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

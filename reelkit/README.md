@@ -135,6 +135,42 @@ color_wash("out.mp4",
 - 転換whooshを有効にすると、柔らかい小さめの音が幕の中央に付く。
   縦方向（`from_bottom` / `from_top`）は明るさグライド付き。
 
+写真・動画の上に歌詞・ナレーションの言葉を逐次出す正式型は
+production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
+単体関数 `rainbow_lyric`（黒背景＋グレイン）の「1語ずつ増える
+虹色グラデーション行」を、箱なし・傾き・影付きで場面の上に重ねる。
+短いフレーズは文字を縮めて1行に収め、それでも超える長い行は
+左へスクロールして最新語を見せる。
+箱＋キーワード強調の `keyword_caption` とは役割が違う
+（こちらは歌詞行の見せ場用）。
+
+```json
+{"type": "image", "source": "photo1.jpg", "duration": 4.0,
+ "overlays": [{"type": "rainbow_lyric",
+               "words": ["静かな", "夜が、", "好きなの。"],
+               "start": 0.2, "duration": 3.4, "word_interval": 0.55,
+               "face_box": [0.3, 0.35, 0.7, 0.62]}]}
+```
+
+- 言葉は `words`（配列）か `text`（空白区切り。日本語は空白で
+  区切って渡す）。`word_interval` 省略時0.55秒、`tilt` 省略時-3度、
+  `hue_period`（虹1周）省略時4秒。
+- 配置は安全ゾーン内・上寄り（`position: "bottom"` で下寄り）。
+  `face_box` を渡すと顔ガードと両立する位置を探す。
+- フォント既定は Zen Maru Gothic Black（`font` で6択から変更可）。
+
+写真カードの回転・拡大で場面を切り替える正式型は production
+レシピの転換 `spin_frame` / `stack_frames`（2026-12-22 追加）。
+次場面の写真カードが傾き-28度から回転しつつ拡大して画面を覆い、
+最後に素の次場面へ溶ける。spin_frame は桃+白の二重枠・白背景・
+開始0.55倍・尺1.0秒、stack_frames はオレンジ/青/白の重ね枠・
+赤背景・開始0.12倍・尺0.9秒が既定（単体関数の実測寄り、転換尺
+だけ縮めた）。`angle_start` / `scale_start` / `bg_color` /
+`frame_colors` で調整可。文字は持たないのでテロップは
+`box_caption` 等を併用し、顔ガードはそちらの `face_box` で効かせる
+（転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
+作例は `examples/recipe_spin_stack_frames.json`。
+
 `end_card` の使い方:
 
 ```python

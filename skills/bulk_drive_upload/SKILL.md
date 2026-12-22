@@ -32,6 +32,11 @@
 
 - When a batch stalls or fails, report the exact count that landed, the count that did not, and the saved resume point.
 
+- Build a manifest (file name + size) before uploading, and diff it against the destination listing.
+- Classify each file as new, same name and size (skip candidate), or same name different size (needs a decision). Never silently overwrite the third class.
+- Report the diff (missing, extra, size mismatch), not only the total count. A matching count can hide duplicates and stale versions.
+- On resume, start from the manifest diff and do not re-upload files that already match.
+
 ## Available connectors
 
 - [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md) for uploading, listing, and checking files in the connected account.

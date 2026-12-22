@@ -10,7 +10,8 @@
 git clone https://github.com/Nokialee1975/muse-reel-guide.git
 cd muse-reel-guide/reelkit
 python3 -m pip install Pillow numpy   # ffmpeg と Noto Sans CJK JP も必要
-python3 -m unittest discover -s tests -q   # 87件通ることを確認
+python3 assets/fonts/fetch_fonts.py    # 日本語フォント6書体を取得（未取得だとテスト19件がエラーになる）
+python3 -m unittest discover -s tests -q   # 全件通ることを確認
 ```
 
 ## 実制作
@@ -40,7 +41,7 @@ python3 -m reelkit.production examples/recipe.json \
   顔が検出できない場合は下部30%の帯に置く。
 - CTAは5秒、暗転1回（0.5秒アウト＋0.5秒イン）、顔に重ねない、不透明度92%。
   黒髪と明るい服の両方にかかる場合は `blend: "auto"`。
-- 日本語フォントは6択（2026-12-19決定、`assets/fonts/`に同梱）。
+- 日本語フォントは6択（2026-12-19決定、`assets/fonts/fetch_fonts.py`で取得）。
   デフォルトは1。レシピの `"font"` に番号かキー名で指定する。
   1 zen_maru_black（Zen Maru Gothic Black・丸ゴ太）/
   2 rocknroll（RocknRoll One・ポップ太）/
@@ -1056,3 +1057,46 @@ B判定だった color_wash を production 転換として正式型化した。
   縦方向は明るさグライド付き（from_bottom +8 / from_top -8半音）。
 - 単体関数 color_wash の tint 既定も0.45、サンプル文言は日本語化。
 - 作例は `examples/recipe_color_wash.json`。
+
+## rainbow_lyric正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった rainbow_lyric（単体関数、黒背景＋グレイン）を
+productionオーバーレイとして正式型化した。1語ずつ左から増える
+虹色グラデーションの1行を、箱なし・傾き-3度・影付きで写真／
+動画の上に重ねる。keyword_caption（箱＋キーワード強調・
+ナレーション連動）とは役割を分け、こちらは歌詞・フレーズの
+見せ場用。
+
+- レシピ: `"overlays": [{"type": "rainbow_lyric",
+  "words": ["静かな", "夜が、", "好きなの。"], "start": 0.2,
+  "duration": 3.4, "face_box": [0.3, 0.35, 0.7, 0.62]}]`。
+  text（空白区切り）でも可。
+- 既定: word_interval 0.55秒、tilt -3度、hue_period 4秒、
+  font Zen Maru Gothic Black、position top（bottom可）。
+- 短いフレーズは文字を縮めて1行に収め（下限40px相当）、それでも
+  安全ゾーン幅（88%）を超える長い行は左へスクロールして最新語を
+  見せる。配置は安全ゾーン内で face_box の顔ガードと両立させる。
+- 単体関数（lyrics.rainbow_lyric）は黒背景のリリックビデオ素材
+  として残す。作例は `examples/recipe_rainbow_lyric.json`。
+
+## spin_frame / stack_frames正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった spin_frame / stack_frames を production 転換として
+正式型化した。どちらも「次場面の写真カードが回転・拡大して画面を
+覆う」転換で、違いは枠の形と開始スケール・背景色だけなので
+共通実装で2型にした（冒頭導入にも場面転換にも使える）。
+
+- レシピ: `"transition": {"type": "spin_frame"}` /
+  `{"type": "stack_frames"}`。省略可の既定は単体関数の実測寄り
+  （傾き angle_start -28度、spin: 尺1.0秒・開始0.55倍・桃+白枠・
+  白背景、stack: 尺0.9秒・開始0.12倍・オレンジ/青/白の重ね枠・
+  赤背景）。bg_color / frame_colors（色リスト）で差し替え可。
+  転換尺だけ単体の回転時間（2.0/1.5秒）から縮めている。
+- 背景色は冒頭で前場面から溶け込み、カードが画面を覆ったあと
+  最後に素の次場面へ溶ける。カード内の写真は次場面そのもの。
+- 文字は持たない。日本語テロップは box_caption / slide_in_title を
+  併用し、顔ガードはそちらの face_box で効かせる。転換中は顔が
+  カードと一緒に回るので、テロップは転換の前後に置くのが安全。
+- 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
+  回転は横でも縦でもないので明るさグライドは付けない。
+- 作例は `examples/recipe_spin_stack_frames.json`。

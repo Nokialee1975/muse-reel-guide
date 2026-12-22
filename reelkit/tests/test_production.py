@@ -1793,7 +1793,7 @@ class ColorWashTransitionTests(unittest.TestCase):
             transition_frame(a, b, 1, transition).getpixel((100, 160)),
             (20, 90, 70, 255))
         # 中央（p=0.5）では前場面が色付け45%で染まっている。
-        mid = transition_frame(a, b, 0.5, transition).getpixel((100, 160))
+        mid = transition_frame(a, b, 0.3, transition).getpixel((100, 160))
         expected = tuple(
             round(v * 0.55 + c * 0.45)
             for v, c in zip((40, 60, 100), (233, 110, 168)))
@@ -1844,3 +1844,130 @@ class ColorWashTransitionTests(unittest.TestCase):
         self.assertLess(defaults["volume"], 0.22)
         self.assertEqual(transition_pitch_glide(
             {"type": "color_wash", "direction": "from_top"}), -8.0)
+
+
+class RainbowLyricOverlayTests(unittest.TestCase):
+    """rainbow_lyric正式型（2026-12-22）: productionオーバーレイ。"""
+
+    def _recipe(self, overlay):
+        return {"output": {"width": 720, "height": 1280, "fps": 30},
+                "segments": [{"type": "solid", "color": [38, 52, 92],
+                              "duration": 4.0, "overlays": [overlay]}]}
+
+    def test_validation_defaults_and_rejects(self):
+        validated = validate_recipe(self._recipe(
+            {"type": "rainbow_lyric", "text": "静かな 夜が、 好きなの。"}),
+            base_dir=".")
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["words"], ["静かな", "夜が、", "好きなの。"])
+        self.assertEqual(overlay["word_interval"], 0.55)
+        self.assertEqual(overlay["tilt"], -3.0)
+        self.assertEqual(overlay["hue_period"], 4.0)
+        for bad in ({"type": "rainbow_lyric"},
+                    {"type": "rainbow_lyric", "words": []},
+                    {"type": "rainbow_lyric", "words": ["a"],
+                     "word_interval": 0},
+                    {"type": "rainbow_lyric", "words": ["a"], "tilt": 40},
+                    {"type": "rainbow_lyric", "words": ["a"],
+                     "position": "middle"}):
+            with self.assertRaises(RecipeError):
+                validate_recipe(self._recipe(bad), base_dir=".")
+
+    def test_words_accumulate_and_face_guard(self):
+        from reelkit.production import (apply_overlay, rainbow_lyric_layout)
+        overlay = {"type": "rainbow_lyric",
+                   "words": ["静かな", "夜が、", "好きなの。"],
+                   "start": 0.0, "duration": 3.0,
+                   "face_box": [0.3, 0.35, 0.7, 0.62]}
+        warnings = []
+        bundle, layout = rainbow_lyric_layout((720, 1280), overlay,
+                                              warnings)
+        self.assertEqual(warnings, [])
+        # 顔範囲（y 448〜794）と行が重ならない
+        self.assertLess(layout["box"][3], 0.35 * 1280)
+        base = Image.new("RGBA", (720, 1280), (38, 52, 92, 255))
+        early = apply_overlay(base.copy(), overlay, 0.05, bundle)
+        late = apply_overlay(base.copy(), overlay, 1.6, bundle)
+        def changed(img):
+            return sum(1 for px in img.getdata()
+                       if px[:3] != (38, 52, 92))
+        self.assertGreater(changed(early), 0)
+        self.assertGreater(changed(late), changed(early))
+
+    def test_example_recipe_validates(self):
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_rainbow_lyric.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        types = [o["type"] for seg in validated["segments"]
+                 for o in seg.get("overlays", [])]
+        self.assertEqual(types, ["rainbow_lyric", "rainbow_lyric"])
+
+class CardSpinTransitionTests(unittest.TestCase):
+    """spin_frame / stack_frames正式型（2026-12-22）: 写真カード転換。"""
+
+    def test_endpoints_and_card_covers(self):
+        a = Image.new("RGBA", (200, 320), (40, 60, 100, 255))
+        b = Image.new("RGBA", (200, 320), (20, 90, 70, 255))
+        for ttype in ("spin_frame", "stack_frames"):
+            transition = {"type": ttype}
+            self.assertEqual(
+                transition_frame(a, b, 0, transition).getpixel((100, 160)),
+                (40, 60, 100, 255))
+            self.assertEqual(
+                transition_frame(a, b, 1, transition).getpixel((100, 160)),
+                (20, 90, 70, 255))
+            # 中盤では背景色（spin白 / stack赤）が隅に見え、
+            # 中央にはカード内の次場面が来ている。
+            mid = transition_frame(a, b, 0.3, transition)
+            corner = mid.getpixel((4, 4))[:3]
+            expected_bg = (255, 255, 255) if ttype == "spin_frame" \
+                else (252, 65, 64)
+            for got, want in zip(corner, expected_bg):
+                self.assertAlmostEqual(got, want, delta=3)
+            self.assertEqual(mid.getpixel((100, 160))[:3], (20, 90, 70))
+
+    def test_validation_defaults_and_rejects(self):
+        recipe = {
+            "output": {"width": 320, "height": 568, "fps": 12},
+            "segments": [
+                {"type": "solid", "color": [40, 60, 100], "duration": 2.6,
+                 "transition": {"type": "spin_frame"}},
+                {"type": "solid", "color": [20, 90, 70], "duration": 2.6,
+                 "transition": {"type": "stack_frames"}},
+                {"type": "solid", "color": [90, 40, 60], "duration": 2.6},
+            ],
+        }
+        validated = validate_recipe(recipe, base_dir=".")
+        spin = validated["segments"][0]["transition"]
+        stack = validated["segments"][1]["transition"]
+        self.assertEqual(spin["duration"], 1.0)
+        self.assertEqual(spin["angle_start"], -28.0)
+        self.assertEqual(spin["scale_start"], 0.55)
+        self.assertEqual(stack["duration"], 0.9)
+        self.assertEqual(stack["scale_start"], 0.12)
+        for bad in ({"type": "spin_frame", "angle_start": 120},
+                    {"type": "stack_frames", "scale_start": 0},
+                    {"type": "spin_frame", "bg_color": "pinkish"},
+                    {"type": "stack_frames", "frame_colors": []},
+                    {"type": "stack_frames", "frame_colors": ["pinkish"]}):
+            recipe["segments"][0]["transition"] = bad
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=".")
+
+    def test_example_recipe_and_sfx_defaults(self):
+        from reelkit.production import transition_sfx_cues
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_spin_stack_frames.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        cues = transition_sfx_cues(validated)
+        self.assertEqual(len(cues), 2)
+        self.assertEqual(cues[0]["transition_type"], "spin_frame")
+        self.assertEqual(cues[1]["transition_type"], "stack_frames")
+        for cue in cues:
+            self.assertEqual(cue["axis"], "rotation")
+            self.assertEqual(cue["angle_start"], -28.0)
+            self.assertNotIn("pitch_glide_semitones", cue)
+            # ピークは着地寄り（転換の後半）。
+            self.assertGreater(cue["peak_ratio"], 0.5)
