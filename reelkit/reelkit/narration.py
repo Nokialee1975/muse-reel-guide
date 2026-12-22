@@ -67,23 +67,53 @@ def synthesize(sentences: list[str], workdir: Path,
 
 def plan_from_durations(sentences: list[str], durations: list[float],
                         pad_before: float = PAD_BEFORE,
-                        pad_after: float = PAD_AFTER) -> dict[str, Any]:
+                        pad_after: float = PAD_AFTER,
+                        transition_overlaps: list[float] | None = None,
+                        ) -> dict[str, Any]:
+    """シーン尺を決める。
+
+    transition_overlaps は各シーンで始まる転換（xfade等）の重なり秒数。
+    xfadeは重なった分だけ映像タイムラインを縮めるがナレーションは
+    縮まらないため、重なり分をシーン尺に足さないと文末が次の文に
+    重なって切れて聞こえる（2026-12-22 フックリールv5の反省）。
+    """
     if len(sentences) != len(durations):
         raise ValueError("文の数と発話秒数の数が合いません")
+    overlaps = transition_overlaps or [0.0] * len(sentences)
+    if len(overlaps) != len(sentences):
+        raise ValueError("転換の重なり秒数の数が文の数と合いません")
     scenes, cursor = [], 0.0
-    for sentence, dur in zip(sentences, durations):
-        scene_dur = max(MIN_SCENE, pad_before + dur + pad_after)
+    for sentence, dur, overlap in zip(sentences, durations, overlaps):
+        scene_dur = max(MIN_SCENE, pad_before + dur + pad_after + overlap)
         scenes.append({
             "text": sentence,
             "speech_start": round(cursor + pad_before, 3),
             "speech_duration": round(dur, 3),
             "scene_start": round(cursor, 3),
             "scene_duration": round(scene_dur, 3),
+            "transition_overlap": round(overlap, 3),
         })
         cursor += scene_dur
-    return {"total_duration": round(cursor, 3),
+    plan = {"total_duration": round(cursor, 3),
             "pad_before": pad_before, "pad_after": pad_after,
             "scenes": scenes}
+    check_no_speech_overlap(plan)
+    return plan
+
+
+def check_no_speech_overlap(plan: dict) -> None:
+    """全ての文の発話区間が重なっていないことを確認する。
+
+    完成後に実測した開始・終了でも同じ確認をすること。
+    """
+    scenes = plan["scenes"]
+    for prev, nxt in zip(scenes, scenes[1:]):
+        prev_end = prev["speech_start"] + prev["speech_duration"]
+        if prev_end > nxt["speech_start"]:
+            raise ValueError(
+                f"ナレーションが重なっています: 「{prev['text']}」の文末"
+                f"{prev_end:.2f}秒 > 次の文の開始{nxt['speech_start']:.2f}秒。"
+                "転換の重なり分をシーン尺に足してください")
 
 
 def make_plan(text: str, workdir: Path, **kw: Any) -> tuple[dict, list[Path]]:
