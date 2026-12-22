@@ -184,3 +184,25 @@ Sources collected 2026-12-22 via Google search:
 https://ruwana.studio/tag/cinematic-video/ ,
 https://magichour.ai/blog/ai-video-quality-assurance-checklist ,
 https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
+
+### Face/identity item: def4 + eye, neither alone (第2弾, 2026-12-22)
+
+- Write the face item into the acceptance list at plan time: series,
+  reference set/cell, def4 best/diff to measure (never mix def3
+  numbers), eye judgement to record (2-axis 似てる/似てない ×
+  最高/かわいい/許容範囲/ダメ, including 似てないけど可愛い).
+- Close it only with both: eye 似てる + diff > 0 is PASS; eye ダメ is
+  FAIL whatever the number; divergence (eye OK, diff <= 0) and
+  似てないけど可愛い are REVIEW — cute is not identity, and the eye
+  decides. No eye judgement yet is PENDING, however good the numbers
+  (208/232 diff-positive still pending until judged).
+- Batch close-out always reports: measured N, diff-positive X/N,
+  diff-max series breakdown, eye judgements Y/N, divergences by id.
+- Bundled check: `python3 scripts/face_acceptance.py measurements.csv`
+  (id,series,best,diff,eye). Worked rows in
+  `examples/face-acceptance-2026-12-22.md`; copy-ready list in
+  `examples/acceptance-list-template.md` (第3弾).
+
+Sources collected 2026-12-22 via Google search:
+https://link.springer.com/article/10.1186/s13640-024-00645-0 ,
+https://kahma.io/blog/choosing-an-arcface-verifier-thresholds-030-and-035.php
