@@ -39,6 +39,9 @@
 - Use the label delta's idempotency to resume safely: adding a label a message already has, or removing one it lacks, is a no-op, so re-running the same delta on the still-matching IDs converges instead of compounding. Checkpoint each chunk (IDs sent, time, result) and resume from the re-query remainder, not from the original list. Example: 1,187 IDs in chunks of 500; chunk 2 fails partway, the re-query returns 212 still matching, and only those 212 are re-sent.
 - Do not blindly re-apply an old delta long after the fact: if a person may have undone the change by hand in the meantime, a stale retry revives the label they removed. Resume promptly from the checkpoint, or re-confirm scope with the user before re-applying.
 
+- Remember labels exist only on messages, not on threads: `threads.modify` adds or removes the label on all messages existing in the thread at that moment, and messages added later do not inherit it. A cleanup that labels or archives an ongoing conversation therefore covers only the messages present at run time; a new reply lands unlabeled (and back in the inbox) unless a filter catches it or the label is re-applied. Say so in the report instead of claiming the conversation is handled for good.
+- A thread showing a label does not mean every message in it carries the label, since the thread's label list is the union over its messages. Verify completion per message (count messages still matching the original query), not by checking that the thread displays the label. Example: a 12-message thread labeled at cleanup time receives 2 new replies; the thread still shows the label, but the message-level re-query correctly reports 2 remaining.
+
 ## Move in bounded batches and handle limits
 
 - Move in small batches and report progress after each batch.
