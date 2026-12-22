@@ -56,6 +56,14 @@
   <div class="tabs"><button id="tab-btn-guide" class="on" type="button">ガイド</button><button id="tab-btn-demo" type="button">reelkitデモ</button></div>
   <div id="tab-guide">
 
+  <section id="follow-gate" style="display:none">
+    <h2>このガイドを使う前に</h2>
+    <p>このガイドは、作者のノキア・リーと、お友達のアカウント3つをフォローしてくれた人向けです。下の4アカウントをフォローして、「フォローしました」にチェックを入れてください。</p>
+    <div id="gate-list"></div>
+    <button class="btn" id="gate-unlock" type="button" disabled>フォローしたので、ガイドを使う</button>
+    <p class="note">チェックはこの端末に保存されるので、次回からはそのまま使えます。</p>
+  </section>
+
   <section>
     <h2>① 指示文を作る</h2>
     <p>🔰はじめての人へ：このガイドは、Muse への<strong>指示文を作るツール</strong>です。まず本人画像を1枚用意してください（顔が大きく、正面に近く、明るい写真。加工で作った自分のキャラクター顔でも可）。下の項目を選ぶと指示文ができます。出来た指示文をコピーして、写真と一緒に自分の Muse に貼ってください。</p>
@@ -455,6 +463,35 @@ function restoreState() {
 ["input", "change", "click"].forEach(ev =>
   document.addEventListener(ev, () => setTimeout(saveState, 0)));
 restoreState();
+
+// フォローゲート：ノキア・リー＋お友達ランダム3件
+const FRIENDS = [
+  ["junokuno","ミュージシャン"],["footprints2306","加工師"],["thea20200816","加工師"],
+  ["natuha_ai_create","加工師"],["minko_aiart","AIアート"],["summers_name","AIモデル・新人"],
+  ["maisondemezo","宅トレ記録"],["pistachisaurusband","ナッツ系"],["nokkunbear","勉強垢"],["madamclover_","バンドマン"]
+];
+(function(){
+  let unlocked = false;
+  try { unlocked = localStorage.getItem("muse-reel-guide-followed") === "1"; } catch(e) {}
+  if (unlocked) return;
+  const gate = $("follow-gate");
+  gate.style.display = "";
+  document.querySelectorAll("#tab-guide > section").forEach(sec => { if (sec !== gate) sec.style.display = "none"; });
+  const picks = [["nokia_lee_","作者・女性モデル／AI美女"]].concat(
+    FRIENDS.slice().sort(() => Math.random() - 0.5).slice(0, 3));
+  $("gate-list").innerHTML = picks.map(([id, label], i) =>
+    `<div class="acct"><span>@${id} ${label}</span><a href="https://www.instagram.com/${id}" target="_blank" rel="noopener">開く</a>` +
+    `<label><input type="checkbox" class="gate-check"> フォローしました</label></div>`).join("");
+  const checks = document.querySelectorAll(".gate-check");
+  checks.forEach(c => c.addEventListener("change", () => {
+    $("gate-unlock").disabled = ![...checks].every(x => x.checked);
+  }));
+  $("gate-unlock").addEventListener("click", () => {
+    try { localStorage.setItem("muse-reel-guide-followed", "1"); } catch(e) {}
+    gate.style.display = "none";
+    document.querySelectorAll("#tab-guide > section").forEach(sec => { sec.style.display = ""; });
+  });
+})();
 </script>
 </body>
 </html>
