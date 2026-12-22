@@ -1100,3 +1100,26 @@ B判定だった spin_frame / stack_frames を production 転換として
 - 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
   回転は横でも縦でもないので明るさグライドは付けない。
 - 作例は `examples/recipe_spin_stack_frames.json`。
+## brush_swipe / neon_pulse正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった brush_swipe / neon_pulse を production オーバーレイ
+として正式型化した。単体関数の実測値（筆跡バンドのオレンジ
+#fe6f4c・紫#6464d9・周期5秒、ネオンピンク#ff2ba6・beat 0.9秒・
+echoes 3）を既定にする。
+
+- brush_swipe: 上下筆跡バンド型キャプション。top_text /
+  bottom_text は日本語自由入力（既定 Zen Maru Gothic Black、
+  1行に収まるまで縮める）。bands は both（既定）/ top / bottom、
+  colors 2色が period 周期で交互スイープ（下は左から・上は
+  右から少し遅れて）。face_box 必須級: 顔に重なるバンドは
+  顔から離れる向きへずらし、収まらなければ出さず警告する。
+  冒頭フックのタイトル帯・CTA前の締め帯に使う。
+- neon_pulse: 文字なしハート残像のみ。x / y（中心、正規化、
+  既定 0.5 / 0.72）、size（画面幅比、既定0.55）、color、beat、
+  echoes。face_box があれば顔を避ける候補位置へ移し、無ければ
+  出さず警告する。文言は box_caption / slide_in_title 併用。
+  黒背景全面＋英語日付の単体形は正式型に入れない
+  （color_wash と同じ判断）。いいね誘導・感情締め・CTA直前に。
+- どちらも登場・退出は0.25秒フェード。作例は
+  `examples/recipe_neon_brush.json`（キャプション案には
+  「全部AI」を入れる）。

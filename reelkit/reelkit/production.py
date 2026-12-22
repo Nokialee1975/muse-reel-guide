@@ -100,7 +100,8 @@ CARD_SPIN_DEFAULT_FRAMES = {
 }
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title", "rainbow_lyric"}
+                 "chapter_title", "rainbow_lyric", "brush_swipe",
+                 "neon_pulse"}
 
 # rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
 # 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
@@ -111,6 +112,18 @@ OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
 RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
 RAINBOW_LYRIC_DEFAULT_TILT = -3.0
 RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
+
+# brush_swipe / neon_pulse正式型（2026-12-22、スキル毎日育成・ゴー担当）:
+# 単体関数の実測値を既定にする。brush_swipe は上下筆跡バンドの色が
+# 交互にスイープする帯キャプション、neon_pulse は文字なしの
+# ネオンハート残像だけを写真・動画へ重ねる形（黒背景全面の単体形は
+# 正式型に入れない。文言は box_caption / slide_in_title 併用）。
+BRUSH_SWIPE_DEFAULT_COLORS = ((254, 111, 76, 255), (104, 100, 217, 255))
+BRUSH_SWIPE_DEFAULT_PERIOD = 5.0
+BRUSH_SWIPE_BANDS = ("both", "top", "bottom")
+NEON_PULSE_DEFAULT_COLOR = (255, 43, 166, 255)
+NEON_PULSE_DEFAULT_BEAT = 0.9
+NEON_PULSE_DEFAULT_ECHOES = 3
 
 
 class RecipeError(ValueError):
@@ -590,6 +603,73 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                         if overlay["duration"] < plan["duration"]:
                             plan["warnings"].append(
                                 "セグメント尺に収まらず静止が読書目安より短い")
+            if otype in ("brush_swipe", "neon_pulse"):
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
+            if otype == "brush_swipe":
+                bands = overlay.get("bands", "both")
+                if bands not in BRUSH_SWIPE_BANDS:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].bands が不正です"
+                        "（both / top / bottom）")
+                overlay["bands"] = bands
+                top_text = str(overlay.get("top_text", "")).strip()
+                bottom_text = str(overlay.get("bottom_text", "")).strip()
+                if bands in ("both", "top") and not top_text:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].top_text が必要です")
+                if bands in ("both", "bottom") and not bottom_text:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].bottom_text が必要です")
+                period = overlay.get("period", BRUSH_SWIPE_DEFAULT_PERIOD)
+                if not _is_number(period) or period <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].period は"
+                        "正の数で指定してください")
+                overlay["period"] = float(period)
+                colors = overlay.get("colors")
+                if colors is not None:
+                    if not (isinstance(colors, (list, tuple))
+                            and len(colors) == 2):
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].colors は"
+                            "2色で指定してください")
+                    for c in colors:
+                        parse_color(c, BRUSH_SWIPE_DEFAULT_COLORS[0])
+                parse_color(overlay.get("text_color"), WHITE)
+            if otype == "neon_pulse":
+                beat = overlay.get("beat", NEON_PULSE_DEFAULT_BEAT)
+                if not _is_number(beat) or beat <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].beat は"
+                        "正の数で指定してください")
+                overlay["beat"] = float(beat)
+                echoes = overlay.get("echoes", NEON_PULSE_DEFAULT_ECHOES)
+                if (not isinstance(echoes, int)
+                        or isinstance(echoes, bool)
+                        or not 0 <= echoes <= 8):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].echoes は"
+                        "0〜8の整数で指定してください")
+                overlay["echoes"] = echoes
+                size_ratio = overlay.get("size", 0.55)
+                if not _is_number(size_ratio) or not 0.05 < size_ratio <= 1.2:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].size は"
+                        "0.05超〜1.2で指定してください")
+                overlay["size"] = float(size_ratio)
+                for key in ("x", "y"):
+                    if key in overlay and not _is_number(overlay[key]):
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} は"
+                            "数値で指定してください")
+                parse_color(overlay.get("color"), NEON_PULSE_DEFAULT_COLOR)
             if otype == "annotation":
                 # 第5弾: 注釈マークをproductionのオーバーレイとして使う。
                 # target は正規化 [x0,y0,x1,y1]（指す対象の矩形）。
@@ -4076,6 +4156,205 @@ def _place_transparent_layer(frame: Image.Image, layer: Image.Image,
         crop, (int(cx - crop.width / 2), int(cy - crop.height / 2)))
 
 
+
+# ---- brush_swipe / neon_pulse 正式型オーバーレイ（2026-12-22） ----
+
+def _brush_band(size, y_center, band_h, color, seed):
+    """筆跡バンド1本分のレイヤー（単体関数の輪郭をproduction用に再現）。"""
+    import random as _random
+    width, height = size
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    rng = _random.Random(seed)
+    phase = rng.uniform(0, 6.28)
+    wave = max(3.0, band_h * 0.08)
+    x = -60.0
+    while x < width + 60:
+        cy = (y_center + wave * math.sin(2 * math.pi * x / 420 + phase)
+              + rng.uniform(-6, 6) * height / 1280)
+        ry = band_h / 2 * rng.uniform(0.72, 1.28)
+        rx = rng.uniform(18, 34) * width / 720
+        draw.ellipse([x - rx, cy - ry, x + rx, cy + ry], fill=color)
+        x += rng.uniform(10, 18) * width / 720
+    for _ in range(16):
+        sx = rng.uniform(0, width)
+        sy = y_center + rng.choice([-1, 1]) * (
+            band_h / 2 + rng.uniform(0, 22) * height / 1280)
+        sr = rng.uniform(2, 8) * width / 720
+        draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=color)
+    return layer
+
+
+def _brush_alt_cover(t, period, phase=0.0):
+    """交互スイープの進行（保つ→なめる→保つ→戻る、単体関数と同じ配分）。"""
+    u = ((t / period) + phase) % 1.0
+    if u < 0.3:
+        return 0.0
+    if u < 0.5:
+        return ease_in_out((u - 0.3) / 0.2)
+    if u < 0.8:
+        return 1.0
+    return 1.0 - ease_in_out((u - 0.8) / 0.2)
+
+
+def brush_swipe_layout(size, overlay, warnings):
+    """上下筆跡バンド＋日本語文言のレイヤー束と実配置。
+
+    bands="both"（既定）/ "top" / "bottom"。色は colors 2色が period
+    秒周期で交互にスイープする（下は左から・上は右から、少し遅れて）。
+    face_box があれば、顔に重なるバンドは顔から離れる向きへずらし、
+    収まらなければそのバンドを出さず警告する（顔ガード必須）。
+    """
+    width, height = size
+    bands = overlay.get("bands", "both")
+    colors_in = overlay.get("colors") or BRUSH_SWIPE_DEFAULT_COLORS
+    color_a = parse_color(colors_in[0], BRUSH_SWIPE_DEFAULT_COLORS[0])
+    color_b = parse_color(colors_in[1], BRUSH_SWIPE_DEFAULT_COLORS[1])
+    text_color = parse_color(overlay.get("text_color"), WHITE)
+    face_box = overlay.get("face_box")
+    specs = []
+    if bands in ("both", "top"):
+        specs.append(("top", str(overlay.get("top_text", "")).strip(),
+                      0.15, 0.085, 11, "from_right", 0.1))
+    if bands in ("both", "bottom"):
+        specs.append(("bottom", str(overlay.get("bottom_text", "")).strip(),
+                      0.86, 0.115, 23, "from_left", 0.0))
+    bundle_bands = []
+    layout_bands = []
+    for name, text, y_ratio, h_ratio, seed, direction, phase in specs:
+        band_h = height * h_ratio
+        y_center = float(overlay.get(f"{name}_y", y_ratio)) * height
+        hidden = False
+        if face_box is not None:
+            # 顔中心から離れる向きへ段階的にずらして重なりを解消する。
+            face_cy = (float(face_box[1]) + float(face_box[3])) / 2 * height
+            step = band_h * 0.55
+            direction_y = -1 if y_center <= face_cy else 1
+            base_y = y_center
+            # まず顔から離れる向き、駄目なら反対側（下げる等）も試す。
+            offsets = [0]
+            for k in range(1, 9):
+                offsets += [k * direction_y, -k * direction_y]
+            for k in offsets:
+                y_center = base_y + k * step
+                if not (band_h * 0.3 <= y_center
+                        <= height - band_h * 0.3):
+                    continue
+                rect = (0, y_center - band_h / 2, width,
+                        y_center + band_h / 2)
+                if not overlaps_face(rect, face_box, size):
+                    break
+            rect = (0, y_center - band_h / 2, width, y_center + band_h / 2)
+            if overlaps_face(rect, face_box, size) or not (
+                    -band_h * 0.2 <= y_center <= height + band_h * 0.2):
+                hidden = True
+                warnings.append(
+                    f"brush_swipeの{name}バンドが顔範囲と重なるため"
+                    "出していません（face_box）")
+        rect = [0.0, y_center - band_h / 2, float(width),
+                y_center + band_h / 2]
+        layout_bands.append({"name": name, "text": text, "rect": rect,
+                             "hidden": hidden})
+        if hidden:
+            continue
+        layer_a = _brush_band(size, y_center, band_h, color_a, seed)
+        layer_b = _brush_band(size, y_center, band_h, color_b, seed)
+        # 文言は1行に収まるまで縮める（既定 Zen Maru Gothic Black）。
+        font_size = int(overlay.get(
+            "font_size", max(24, round(52 * width / 720))))
+        probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        while font_size > 18:
+            font = _font(overlay.get("font", JP_SANS_BOLD), font_size)
+            if probe.textlength(text, font=font) <= width * 0.86:
+                break
+            font_size -= 2
+        text_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(text_layer)
+        tw = draw.textlength(text, font=font)
+        draw.text(((width - tw) / 2, y_center - font.size * 0.58), text,
+                  font=font, fill=text_color,
+                  stroke_width=max(1, font.size // 24),
+                  stroke_fill=(0, 0, 0, 110))
+        bundle_bands.append({"name": name, "a": layer_a, "b": layer_b,
+                             "text": text_layer, "direction": direction,
+                             "phase": phase})
+    layout = {"type": "brush_swipe", "size": tuple(size),
+              "bands": layout_bands}
+    return {"bands": bundle_bands, "layout": layout}, layout
+
+
+def _neon_heart_layer(size, cx, cy, heart_w, color):
+    """ネオンハート1個（芯＋にじみ）の画面サイズレイヤー。"""
+    heart_h = heart_w * 0.89
+    ts = np.linspace(0, 2 * math.pi, 400, endpoint=False)
+    xs = 16 * np.sin(ts) ** 3
+    ys = (13 * np.cos(ts) - 5 * np.cos(2 * ts)
+          - 2 * np.cos(3 * ts) - np.cos(4 * ts))
+    xs = (xs - xs.min()) / (xs.max() - xs.min())
+    ys = (ys - ys.min()) / (ys.max() - ys.min())
+    pts = list(zip((cx - heart_w / 2 + xs * heart_w).tolist(),
+                   (cy + heart_h / 2 - ys * heart_h).tolist()))
+    stroke = max(3, round(12 * heart_w / 560))
+    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).line(pts, fill=color, width=stroke, joint="curve")
+    wide = glow.filter(ImageFilter.GaussianBlur(
+        max(2, round(30 * heart_w / 560))))
+    wide.putalpha(wide.split()[3].point(lambda v: int(v * 0.45)))
+    near = glow.filter(ImageFilter.GaussianBlur(
+        max(1, round(12 * heart_w / 560))))
+    sprite = Image.new("RGBA", size, (0, 0, 0, 0))
+    sprite.alpha_composite(wide)
+    sprite.alpha_composite(near)
+    sprite.alpha_composite(glow)
+    core = Image.new("RGBA", size, (0, 0, 0, 0))
+    ImageDraw.Draw(core).line(
+        pts, fill=(255, 255, 255, 230),
+        width=max(1, round(4 * heart_w / 560)), joint="curve")
+    sprite.alpha_composite(core)
+    return sprite
+
+
+def neon_pulse_layout(size, overlay, warnings):
+    """文字なしネオンハート残像の配置（face_box があれば顔を避ける）。
+
+    x / y は中心の正規化座標（既定 0.5 / 0.72、下寄り）、size は
+    ハート幅の画面幅比（既定0.55）。顔に重なる場合は候補位置
+    （下左右・上左右）から重ならない所へ移し、無ければ出さず警告。
+    """
+    width, height = size
+    heart_w = float(overlay.get("size", 0.55)) * width
+    heart_h = heart_w * 0.89
+    cx = float(overlay.get("x", 0.5)) * width
+    cy = float(overlay.get("y", 0.72)) * height
+    face_box = overlay.get("face_box")
+    hidden = False
+
+    def rect_at(px, py):
+        return (px - heart_w / 2, py - heart_h / 2,
+                px + heart_w / 2, py + heart_h / 2)
+
+    if face_box is not None and overlaps_face(rect_at(cx, cy), face_box,
+                                              size):
+        candidates = [(0.5, 0.82), (0.26, 0.78), (0.74, 0.78),
+                      (0.26, 0.2), (0.74, 0.2), (0.5, 0.16)]
+        for rx, ry in candidates:
+            px, py = rx * width, ry * height
+            if not overlaps_face(rect_at(px, py), face_box, size):
+                cx, cy = px, py
+                break
+        else:
+            hidden = True
+            warnings.append(
+                "neon_pulseが顔範囲と重なるため出していません（face_box）")
+    color = parse_color(overlay.get("color"), NEON_PULSE_DEFAULT_COLOR)
+    sprite = (Image.new("RGBA", size, (0, 0, 0, 0)) if hidden
+              else _neon_heart_layer(size, cx, cy, heart_w, color))
+    layout = {"type": "neon_pulse", "size": tuple(size),
+              "rect": [float(v) for v in rect_at(cx, cy)],
+              "center": [float(cx), float(cy)], "hidden": hidden}
+    return {"sprite": sprite, "center": (cx, cy), "layout": layout}, layout
+
+
 def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
                   layer: Image.Image,
                   global_t: float | None = None,
@@ -4247,6 +4526,59 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
             label=bool(overlay.get("label")),
             font=overlay.get("font", JP_SANS_BOLD),
             y_ratio=float(overlay.get("y_ratio", 0.145))))
+    elif otype == "brush_swipe":
+        period = float(overlay.get("period", BRUSH_SWIPE_DEFAULT_PERIOD))
+        fade_in = clamp01(t / 0.25)
+        fade_out = 1 - clamp01((t - (duration - 0.25)) / 0.25)
+        alpha_all = min(fade_in, fade_out)
+        if alpha_all > 0:
+            for band in layer["bands"]:
+                frame.alpha_composite(_with_alpha(band["a"], alpha_all))
+                cover = _brush_alt_cover(t, period, band["phase"])
+                w = int(clamp01(cover) * frame.width)
+                if w > 0:
+                    if band["direction"] == "from_right":
+                        part = band["b"].crop(
+                            (frame.width - w, 0, frame.width, frame.height))
+                        tmp = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+                        tmp.alpha_composite(part, (frame.width - w, 0))
+                    else:
+                        part = band["b"].crop((0, 0, w, frame.height))
+                        tmp = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+                        tmp.alpha_composite(part, (0, 0))
+                    frame.alpha_composite(_with_alpha(tmp, alpha_all))
+                frame.alpha_composite(_with_alpha(band["text"], alpha_all))
+    elif otype == "neon_pulse":
+        beat = float(overlay.get("beat", NEON_PULSE_DEFAULT_BEAT))
+        echoes = int(overlay.get("echoes", NEON_PULSE_DEFAULT_ECHOES))
+        fade_in = clamp01(t / 0.25)
+        fade_out = 1 - clamp01((t - (duration - 0.25)) / 0.25)
+        alpha_all = min(fade_in, fade_out)
+        if alpha_all > 0 and not layer["layout"]["hidden"]:
+            cx, cy = layer["center"]
+            sprite = layer["sprite"]
+            for j in range(echoes):
+                age = ((t / beat) + j / max(echoes, 1)) % 1.0
+                scale = 1.0 + 0.38 * age
+                alpha = 0.55 * (1 - age) * alpha_all
+                nw = max(1, int(frame.width * scale))
+                nh = max(1, int(frame.height * scale))
+                scaled = sprite.resize((nw, nh), Image.LANCZOS)
+                tmp = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+                tmp.alpha_composite(
+                    scaled, (int(cx - nw * cx / frame.width),
+                             int(cy - nh * cy / frame.height)))
+                frame.alpha_composite(_with_alpha(tmp, alpha))
+            bp = (t / beat) % 1.0
+            thump = 1.0 + 0.05 * math.exp(-4 * bp)
+            nw = max(1, int(frame.width * thump))
+            nh = max(1, int(frame.height * thump))
+            scaled = sprite.resize((nw, nh), Image.LANCZOS)
+            tmp = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+            tmp.alpha_composite(
+                scaled, (int(cx - nw * cx / frame.width),
+                         int(cy - nh * cy / frame.height)))
+            frame.alpha_composite(_with_alpha(tmp, alpha_all))
     elif otype == "cta_rise":
         rise_dur = float(overlay.get("rise_duration", 0.8))
         p = ease_out_cubic(t / rise_dur)
@@ -4738,6 +5070,14 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "rainbow_lyric":
                 layer, layout = rainbow_lyric_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "brush_swipe":
+                layer, layout = brush_swipe_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "neon_pulse":
+                layer, layout = neon_pulse_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

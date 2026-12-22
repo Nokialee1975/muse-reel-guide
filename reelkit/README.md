@@ -210,6 +210,33 @@ brush_swipe("out.mp4", top_text="#Sale", bottom_text="Check It Out",
             colors=(ORANGE_BRUSH, PURPLE_BRUSH), period=4.0)
 ```
 
+写真・動画の上に重ねる正式型は production オーバーレイ
+`brush_swipe` / `neon_pulse`（2026-12-22 追加）。
+
+- `brush_swipe`: 上下筆跡バンド型キャプション。`top_text` /
+  `bottom_text` は日本語自由入力（既定 Zen Maru Gothic Black）、
+  `bands` は `both`（既定）/ `top` / `bottom`、`colors` 2色が
+  `period`（既定5秒）周期で交互にスイープする（下は左から・上は
+  右から）。`face_box` を入れると顔に重なるバンドはずらし、
+  収まらなければ出さずに警告する。冒頭フックのタイトル帯・
+  CTA前の締め帯想定。
+- `neon_pulse`: 文字なしのネオンハート残像だけを重ねる。
+  `x` / `y`（中心、正規化。既定 0.5 / 0.72）、`size`（ハート幅の
+  画面幅比、既定0.55）、`color`、`beat`（既定0.9秒）、`echoes`
+  （既定3）。`face_box` があれば顔を避ける位置へ移る。文言は
+  `box_caption` / `slide_in_title` 併用。黒背景全面の単体形は
+  正式型に入れていない。
+
+```json
+{"type": "brush_swipe", "top_text": "今日のフック",
+ "bottom_text": "全部AI", "bands": "both", "period": 5.0,
+ "face_box": [0.35, 0.3, 0.65, 0.55], "start": 0.1, "duration": 2.8}
+{"type": "neon_pulse", "beat": 0.9, "echoes": 3,
+ "face_box": [0.35, 0.12, 0.65, 0.38], "start": 0.1, "duration": 2.8}
+```
+
+作例は `examples/recipe_neon_brush.json`。
+
 `arrow_doodle` の使い方:
 
 ```python

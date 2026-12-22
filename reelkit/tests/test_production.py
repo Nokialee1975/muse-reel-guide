@@ -1971,3 +1971,85 @@ class CardSpinTransitionTests(unittest.TestCase):
             self.assertNotIn("pitch_glide_semitones", cue)
             # ピークは着地寄り（転換の後半）。
             self.assertGreater(cue["peak_ratio"], 0.5)
+class NeonBrushOverlayTests(unittest.TestCase):
+    """brush_swipe / neon_pulse正式型（2026-12-22）: productionオーバーレイ。"""
+
+    def test_brush_swipe_bands_and_face_guard(self):
+        from reelkit.production import apply_overlay, brush_swipe_layout
+        warnings = []
+        layer, layout = brush_swipe_layout(
+            (720, 1280),
+            {"type": "brush_swipe", "top_text": "今日のフック",
+             "bottom_text": "全部AI",
+             "face_box": [0.35, 0.3, 0.65, 0.55]}, warnings)
+        self.assertEqual(warnings, [])
+        self.assertEqual([b["name"] for b in layout["bands"]],
+                         ["top", "bottom"])
+        self.assertFalse(any(b["hidden"] for b in layout["bands"]))
+        frame = Image.new("RGBA", (720, 1280), (40, 60, 100, 255))
+        out = apply_overlay(
+            frame, {"type": "brush_swipe", "start": 0, "duration": 3,
+                    "period": 5.0}, 0.5, layer)
+        # 上バンド中心は色A（オレンジ系）で塗られている。
+        top = out.getpixel((60, 132))
+        self.assertGreater(top[0], 200)
+        self.assertLess(top[2], 140)
+        # 顔が画面の大半を占める場合はバンドを出さず警告する。
+        warnings2 = []
+        _layer2, layout2 = brush_swipe_layout(
+            (720, 1280),
+            {"type": "brush_swipe", "top_text": "上",
+             "bottom_text": "下", "face_box": [0.2, 0.1, 0.8, 0.9]},
+            warnings2)
+        self.assertTrue(all(b["hidden"] for b in layout2["bands"]))
+        self.assertEqual(len(warnings2), 2)
+
+    def test_neon_pulse_avoids_face(self):
+        from reelkit.production import apply_overlay, neon_pulse_layout
+        warnings = []
+        layer, layout = neon_pulse_layout(
+            (720, 1280),
+            {"type": "neon_pulse", "x": 0.5, "y": 0.4,
+             "face_box": [0.3, 0.25, 0.7, 0.55]}, warnings)
+        self.assertFalse(layout["hidden"])
+        # 顔中心（y=512）から離れた位置へ移っている。
+        self.assertGreater(abs(layout["center"][1] - 512), 200)
+        frame = Image.new("RGBA", (720, 1280), (10, 10, 20, 255))
+        out = apply_overlay(
+            frame, {"type": "neon_pulse", "start": 0, "duration": 3,
+                    "beat": 0.9, "echoes": 3}, 0.5, layer)
+        changed = sum(1 for px in out.convert("RGB").getdata()
+                      if px != (10, 10, 20))
+        self.assertGreater(changed, 1000)
+
+    def test_validation_and_example(self):
+        recipe = {
+            "output": {"width": 320, "height": 568, "fps": 12},
+            "segments": [{"type": "solid", "color": [40, 60, 100],
+                          "duration": 3.0,
+                          "overlays": [
+                              {"type": "brush_swipe",
+                               "top_text": "上", "bottom_text": "下"},
+                              {"type": "neon_pulse"}]}],
+        }
+        validated = validate_recipe(recipe, base_dir=".")
+        overlays = validated["segments"][0]["overlays"]
+        self.assertEqual(overlays[0]["bands"], "both")
+        self.assertEqual(overlays[0]["period"], 5.0)
+        self.assertEqual(overlays[1]["beat"], 0.9)
+        self.assertEqual(overlays[1]["echoes"], 3)
+        for bad in ({"type": "brush_swipe", "bands": "middle",
+                     "top_text": "上"},
+                    {"type": "brush_swipe", "bands": "top"},
+                    {"type": "brush_swipe", "top_text": "上",
+                     "bottom_text": "下", "period": 0},
+                    {"type": "neon_pulse", "echoes": 99},
+                    {"type": "neon_pulse", "beat": -1},
+                    {"type": "neon_pulse", "color": "pinkish"}):
+            recipe["segments"][0]["overlays"] = [bad]
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=".")
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_neon_brush.json")
+        example = json.loads(path.read_text(encoding="utf-8"))
+        validate_recipe(example, base_dir=path.parent)
