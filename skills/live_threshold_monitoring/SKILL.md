@@ -26,6 +26,9 @@
 - Require a confirmation count or dwell time before alerting when single readings are noisy, and state the added detection delay it buys. Example: alert only after 2 consecutive checks beyond the level, so one stray tick sends nothing.
 - Size the hysteresis band wider than the value's normal short-term wiggle; a band narrower than the wiggle still flaps.
 - Key each firing by rule plus observation time and record the key before sending, so a retry or overlapping run does not send the same alert twice.
+- Send a recovery notice only for a level whose alert was actually sent, and put the clear level and how long the alert stayed open in the notice, so recovery reads as "crossed the clear line you chose", not as a certificate that all is well.
+- Apply the same confirmation count on the recovery side as on the trigger side when readings are noisy; one reading back inside the band does not close the alert.
+- Damp flapping explicitly: if a level re-triggers within the agreed window after recovering, count it as a flap instead of sending a fresh alert each time, and after the agreed flap count send one summary saying the level is flapping and either widen the band or pause that level until the user decides. Example: trigger 320, clear 315, flap window 30 minutes, flap limit 3 — three trigger/recover cycles inside 30 minutes produce one flapping summary, not six messages.
 
 ## Report batch progress on a fixed cadence
 

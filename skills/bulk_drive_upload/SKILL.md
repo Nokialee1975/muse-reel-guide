@@ -39,6 +39,9 @@
 - After an ambiguous timeout, check the destination against the manifest before retrying. A blind re-upload can create a duplicate of a file that already landed.
 - Retry only retryable failures (network errors, 408, 429, 5xx) with truncated exponential backoff and jitter. Stop and report other 4xx errors instead of retrying a request that will stay wrong.
 - Keep upload concurrency small and fixed for the batch; raising parallelism to catch up after a stall invites rate limits. Example: 3 parallel uploads, backoff 1s, 2s, 4s with jitter, capped.
+- Use a resumable upload for files over 5 MB or when interruption is likely, and save the session URI with the manifest entry before sending bytes; the session URI expires after one week, so an older saved URI means starting a new session, not retrying the dead one.
+- After an interruption, query the session status first (empty PUT with `Content-Range: bytes */<total>`) and resume from the offset Drive reports, sending chunks in multiples of 256 KiB except the last chunk. Never restart from byte 0 without checking what Drive already holds.
+- Pre-generate file IDs (`files.generateIds`) and record one ID per manifest entry before creating, then create with that ID. If a create times out ambiguously, retrying with the same ID surfaces a conflict instead of a second copy; verify the existing file's name, parent, and size before counting it as landed. Example: manifest row `clip.mp4, 8123456, id=<pre-generated>` retried after a timeout returns 409, the file is verified in place, and no duplicate is made.
 
 ## Available connectors
 
