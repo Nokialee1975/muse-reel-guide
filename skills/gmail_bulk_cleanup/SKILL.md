@@ -32,6 +32,9 @@
 - Estimate quota units before a large move, not just request count. As a guide, `messages.batchModify` costs 50 units per call and `messages.modify` 5, against a per-user budget of 6,000 units per minute; verify current figures in Google's quota doc before relying on them.
 - Group messages that share the exact same label change into one batch call, but send a single-message change as a single modify, not a one-id batch. Example: archiving 1 message costs 5 units as modify versus 50 as batchModify; archiving 500 with the same change is one 50-unit batch call.
 - Prefer metadata or minimal reads when classifying senders; full-message reads cost several times more quota for the same decision.
+- Treat `maxResults` as a page size, not a total cap (default 100, maximum 500): keep passing `nextPageToken` back as `pageToken` until it is absent, and dedupe collected IDs, because the mailbox can change between pages.
+- Collect the full ID list before modifying anything. Archiving or labeling while paging shifts the result set under the token and can skip messages that were never collected; modify only after the list pass finishes, or deliberately re-fetch the first page each time.
+- Never use `resultSizeEstimate` as an exact count or a completeness check; it is an estimate. Prove completeness by exhausting `nextPageToken`, then re-running the query after the move and reporting what still matches. Example: a query estimates 1,200, paging at 500 collects 1,187 unique IDs, and the post-move re-query showing 0 is the completion evidence, not the estimate.
 
 ## Move in bounded batches and handle limits
 
