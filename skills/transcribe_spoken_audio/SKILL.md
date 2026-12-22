@@ -55,3 +55,54 @@
 - When the user already keeps a transcripts folder with a batch script, reuse that script and its settings instead of inventing new ones.
 
 - For a meeting rather than a show, use [Meeting Follow Up](/opt/muse/skills/meeting-follow-up/SKILL.md), which turns recordings into decisions and action items instead of full transcripts.
+
+## Check generated speech against the script (ある第1・2弾, 2026-12-22)
+
+After generating narration or a talking clip, verify what was actually
+said. The transcript is the hypothesis; the approved script is the
+reference.
+
+- Fix the language explicitly (for example `language="ja"`) instead of
+  relying on auto-detection, which fails on short clips that start with
+  silence or music. Keep segment timestamps to locate extra speech and
+  the cut point.
+- Decide normalization before scoring and state it with the result:
+  punctuation and whitespace removed, full/half width unified.
+- For Japanese, score at character level (CER). Count substitutions,
+  deletions, and insertions separately, divided by the reference length;
+  insertions are unbounded, so the rate can exceed 100%. Read the diff,
+  not just the rate, and weigh errors by what they change.
+- Run the bundled comparison instead of eyeballing:
+  `python3 scripts/compare_transcript.py --script "<intended line>" --transcript "<heard line>"`
+- Extra speech after the script ends: measure silent sections
+  (`ffmpeg -af silencedetect=noise=-35dB:d=0.25`) and cut where the
+  scripted speech ends. A substituted or dropped word inside the line:
+  fix the script text first, then regenerate only that scene.
+- Report script, transcript, diff, and rate together. Listening is the
+  tie-breaker; a matching transcript is evidence, not proof.
+
+### Settings that stop silence hallucination
+
+- `no_speech_threshold` alone does not gate silence: a segment is
+  skipped only when `no_speech_prob` is high AND `avg_logprob` is low,
+  so a confident hallucination ("thank you for watching") survives.
+- Do not send silence to the decoder: faster-whisper `vad_filter=True`
+  with `vad_parameters=dict(min_silence_duration_ms=500,
+  speech_pad_ms=400)`. Padding matters — with default padding, short
+  clips lose their first word.
+- Set `condition_on_previous_text=False` for short generated clips.
+- Keep a narrow known-phrase guard: drop a boilerplate phrase only when
+  its own segment `no_speech_prob > 0.5`. Report which settings ran
+  with the transcript.
+
+Worked example: Google Flow trial, 2026-12-21. Script
+「静かな夜が、好きなの。」, auto-transcript 「静かな夜がね、好きなのです」.
+Comparison S=0 D=0 I=3, CER 33.3% — the extra polite ending changes
+the register, so it is a regenerate-or-accept decision for the user,
+not a silent pass. Full output in `examples/flow-trial-2026-12-21.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://www.deluxescribe.com/how-to-measure-transcription-accuracy ,
+https://claudelab.net/en/articles/api-sdk/claude-whisper-japanese-silence-hallucination-no-speech-prob-vad-field-notes ,
+https://dev.to/ji_ai/whisper-hallucinations-thanks-for-watching-in-9-of-my-transcripts-go5 ,
+https://mixpeek.com/guides/why-does-whisper-make-up-words-during-silence
