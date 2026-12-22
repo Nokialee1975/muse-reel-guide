@@ -135,6 +135,18 @@ color_wash("out.mp4",
 - 転換whooshを有効にすると、柔らかい小さめの音が幕の中央に付く。
   縦方向（`from_bottom` / `from_top`）は明るさグライド付き。
 
+写真カードの回転・拡大で場面を切り替える正式型は production
+レシピの転換 `spin_frame` / `stack_frames`（2026-12-22 追加）。
+次場面の写真カードが傾き-28度から回転しつつ拡大して画面を覆い、
+最後に素の次場面へ溶ける。spin_frame は桃+白の二重枠・白背景・
+開始0.55倍・尺1.0秒、stack_frames はオレンジ/青/白の重ね枠・
+赤背景・開始0.12倍・尺0.9秒が既定（単体関数の実測寄り、転換尺
+だけ縮めた）。`angle_start` / `scale_start` / `bg_color` /
+`frame_colors` で調整可。文字は持たないのでテロップは
+`box_caption` 等を併用し、顔ガードはそちらの `face_box` で効かせる
+（転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
+作例は `examples/recipe_spin_stack_frames.json`。
+
 `end_card` の使い方:
 
 ```python

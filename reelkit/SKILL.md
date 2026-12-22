@@ -1056,3 +1056,25 @@ B判定だった color_wash を production 転換として正式型化した。
   縦方向は明るさグライド付き（from_bottom +8 / from_top -8半音）。
 - 単体関数 color_wash の tint 既定も0.45、サンプル文言は日本語化。
 - 作例は `examples/recipe_color_wash.json`。
+
+## spin_frame / stack_frames正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった spin_frame / stack_frames を production 転換として
+正式型化した。どちらも「次場面の写真カードが回転・拡大して画面を
+覆う」転換で、違いは枠の形と開始スケール・背景色だけなので
+共通実装で2型にした（冒頭導入にも場面転換にも使える）。
+
+- レシピ: `"transition": {"type": "spin_frame"}` /
+  `{"type": "stack_frames"}`。省略可の既定は単体関数の実測寄り
+  （傾き angle_start -28度、spin: 尺1.0秒・開始0.55倍・桃+白枠・
+  白背景、stack: 尺0.9秒・開始0.12倍・オレンジ/青/白の重ね枠・
+  赤背景）。bg_color / frame_colors（色リスト）で差し替え可。
+  転換尺だけ単体の回転時間（2.0/1.5秒）から縮めている。
+- 背景色は冒頭で前場面から溶け込み、カードが画面を覆ったあと
+  最後に素の次場面へ溶ける。カード内の写真は次場面そのもの。
+- 文字は持たない。日本語テロップは box_caption / slide_in_title を
+  併用し、顔ガードはそちらの face_box で効かせる。転換中は顔が
+  カードと一緒に回るので、テロップは転換の前後に置くのが安全。
+- 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
+  回転は横でも縦でもないので明るさグライドは付けない。
+- 作例は `examples/recipe_spin_stack_frames.json`。

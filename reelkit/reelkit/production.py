@@ -69,7 +69,7 @@ WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
 TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
-                    "color_wash"}
+                    "color_wash", "spin_frame", "stack_frames"}
 
 # color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
 # 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
@@ -79,6 +79,25 @@ COLOR_WASH_DEFAULT_TINT = 0.45
 COLOR_WASH_DEFAULT_COLOR = (233, 110, 168, 255)
 COLOR_WASH_DIRECTIONS = ("from_left", "from_right",
                          "from_bottom", "from_top")
+
+# spin_frame / stack_frames正式型（2026-12-22）: どちらも「次場面の
+# 写真カードが回転・拡大して画面を覆う」転換で、違いは枠の形と
+# 開始スケール・背景色だけ。共通実装で2型として正式化する。
+# 既定値は単体関数（boosted.spin_frame / stack_frames）の実測寄り
+# （傾き-28度、spin開始0.55倍・桃+白枠・白背景、stack開始0.12倍・
+# オレンジ/青/白の重ね枠・赤背景）。転換尺だけは単体の回転時間
+# （2.0/1.5秒）だと重なりが長すぎるため1.0/0.9秒に縮めた。
+CARD_SPIN_TYPES = ("spin_frame", "stack_frames")
+CARD_SPIN_DEFAULT_DURATION = {"spin_frame": 1.0, "stack_frames": 0.9}
+CARD_SPIN_DEFAULT_ANGLE = -28.0
+CARD_SPIN_DEFAULT_SCALE_START = {"spin_frame": 0.55, "stack_frames": 0.12}
+CARD_SPIN_DEFAULT_BG = {"spin_frame": (255, 255, 255, 255),
+                        "stack_frames": (252, 65, 64, 255)}
+CARD_SPIN_DEFAULT_FRAMES = {
+    "spin_frame": [(252, 196, 128, 255), (255, 255, 255, 255)],
+    "stack_frames": [(255, 189, 84, 255), (79, 142, 255, 255),
+                     (255, 255, 255, 255)],
+}
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
                  "chapter_title"}
@@ -903,7 +922,7 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             tdur = transition.get(
                 "duration",
                 COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
-                else 0.6)
+                else CARD_SPIN_DEFAULT_DURATION.get(ttype, 0.6))
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
             if ttype == "color_wash":
@@ -921,6 +940,31 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                 # 色の形式はここで検証する（描画時に落とさない）。
                 parse_color(transition.get("color"),
                             COLOR_WASH_DEFAULT_COLOR)
+            if ttype in CARD_SPIN_TYPES:
+                angle = transition.get("angle_start",
+                                       CARD_SPIN_DEFAULT_ANGLE)
+                if not _is_number(angle) or not -90 <= angle <= 90:
+                    raise RecipeError(
+                        f"segments[{i}].transition.angle_start は"
+                        "-90〜90で指定してください")
+                transition["angle_start"] = float(angle)
+                scale = transition.get(
+                    "scale_start", CARD_SPIN_DEFAULT_SCALE_START[ttype])
+                if not _is_number(scale) or not 0.05 <= scale <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.scale_start は"
+                        "0.05〜1.0で指定してください")
+                transition["scale_start"] = float(scale)
+                parse_color(transition.get("bg_color"),
+                            CARD_SPIN_DEFAULT_BG[ttype])
+                frames = transition.get("frame_colors")
+                if frames is not None:
+                    if not isinstance(frames, list) or not frames:
+                        raise RecipeError(
+                            f"segments[{i}].transition.frame_colors は"
+                            "色のリストで指定してください")
+                    for col in frames:
+                        parse_color(col, WHITE)
             next_duration = segments[i + 1].get("duration")
             if _is_number(next_duration) and tdur >= min(duration, next_duration):
                 raise RecipeError("transitionは前後のセグメントより短くしてください")
@@ -1029,6 +1073,12 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
     # whooshは短く小さく、ピークは中央（色が最も乗る時刻）。
     "color_wash": {"length_factor": 0.7, "length_min": 0.3,
                    "length_max": 0.8, "volume": 0.15, "peak_ratio": 0.5},
+    # 写真カードの回転・拡大は着地（画面を覆う時刻）がピーク。
+    "spin_frame": {"length_factor": 0.8, "length_min": 0.35,
+                   "length_max": 0.85, "volume": 0.18, "peak_ratio": 0.65},
+    "stack_frames": {"length_factor": 0.8, "length_min": 0.35,
+                     "length_max": 0.85, "volume": 0.20,
+                     "peak_ratio": 0.65},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -1583,6 +1633,11 @@ def transition_sfx_cues(recipe: dict[str, Any],
             cue["direction"] = str(
                 transition.get("direction", "from_left"))
             cue["axis"] = slide_panel_axis(transition.get("direction"))
+        elif transition.get("type") in CARD_SPIN_TYPES:
+            # 回転は横でも縦でもないので明るさグライドは付けない。
+            cue["axis"] = "rotation"
+            cue["angle_start"] = float(transition.get(
+                "angle_start", CARD_SPIN_DEFAULT_ANGLE))
         # 第12〜13弾: 縦移動の転換は移動方向へピッチ（明るさ）を
         # グライドさせる。横移動は中立。明示指定が優先し、
         # 0で無効化できる。
@@ -4289,6 +4344,89 @@ def color_wash_frame(a: Image.Image, b: Image.Image, p: float,
         np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
 
+def _card_spin_card(b: Image.Image, ttype: str,
+                    frame_colors: list) -> Image.Image:
+    """次場面を写真にした枠付きカード（RGBA）を作る。
+
+    spin_frame: 桃枠+白枠の二重枠で写真を囲む。
+    stack_frames: 色枠を左下へ段々にずらして重ね、写真は右上。
+    """
+    width, height = b.size
+    card_w, card_h = int(width * 0.86), int(height * 0.80)
+    if ttype == "spin_frame":
+        card = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(card)
+        border = max(8, int(width * 0.036))
+        d.rectangle([0, 0, card_w, card_h], fill=frame_colors[0])
+        inner = frame_colors[1] if len(frame_colors) > 1 else WHITE
+        d.rectangle([border, border, card_w - border, card_h - border],
+                    fill=inner)
+        inset = border + max(6, int(width * 0.02))
+        photo = ImageOps.fit(b.convert("RGB"),
+                             (card_w - 2 * inset, card_h - 2 * inset),
+                             Image.LANCZOS)
+        card.alpha_composite(photo.convert("RGBA"), (inset, inset))
+        return card
+    step = max(8, int(width * 0.036))
+    n = len(frame_colors)
+    layer = Image.new("RGBA", (card_w + step * n, card_h + step * (n - 1)),
+                      (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for j, col in enumerate(frame_colors):
+        x0, y0 = step * j, step * (n - 1 - j)
+        d.rectangle([x0, y0, x0 + card_w, y0 + card_h], fill=col)
+    photo = ImageOps.fit(b.convert("RGB"), (card_w, card_h), Image.LANCZOS)
+    layer.alpha_composite(photo.convert("RGBA"), (step * n, 0))
+    return layer
+
+
+def card_spin_frame(a: Image.Image, b: Image.Image, p: float,
+                    transition: dict[str, Any]) -> Image.Image:
+    """spin_frame / stack_frames転換: 写真カードが回転・拡大して覆う。
+
+    背景色は冒頭で前場面から溶け込み、カードは傾き-28度・
+    scale_start倍から回転しつつ拡大して画面を覆い、最後に素の
+    次場面へ溶ける。文字は持たせない（テロップは box_caption 等を
+    併用し、顔ガードはそちらの face_box で効かせる。カード内の
+    写真は次場面そのものなので、顔はカードと一緒に動く）。
+    """
+    ttype = str(transition.get("type", "spin_frame"))
+    width, height = a.size
+    bg = parse_color(transition.get("bg_color"), CARD_SPIN_DEFAULT_BG[ttype])
+    raw_frames = transition.get("frame_colors")
+    if raw_frames:
+        frame_colors = [parse_color(c, WHITE) for c in raw_frames]
+    else:
+        frame_colors = CARD_SPIN_DEFAULT_FRAMES[ttype]
+    angle_start = float(transition.get("angle_start",
+                                       CARD_SPIN_DEFAULT_ANGLE))
+    scale_start = float(transition.get(
+        "scale_start", CARD_SPIN_DEFAULT_SCALE_START[ttype]))
+    # 背景色は最初の2割で前場面から溶け込む（冒頭の跳ねを防ぐ）。
+    bg_in = clamp01(p / 0.2)
+    frame = Image.blend(a.convert("RGB"),
+                        Image.new("RGB", (width, height), bg[:3]),
+                        bg_in).convert("RGBA")
+    q = ease_out_cubic(clamp01(p))
+    card = _card_spin_card(b, ttype, frame_colors)
+    # 覆い切る倍率: カード高が画面高の1.15倍になるまで拡大する。
+    scale_end = (height * 1.15) / card.size[1] / 0.80
+    scale = scale_start + (scale_end - scale_start) * q
+    angle = angle_start * (1 - q)
+    rot = card.rotate(angle, expand=True, resample=Image.BICUBIC)
+    target_h = max(1, int(card.size[1] * 0.80 * scale))
+    nw = max(1, int(rot.size[0] * target_h / rot.size[1]))
+    small = rot.resize((nw, target_h), Image.LANCZOS)
+    frame.alpha_composite(small, ((width - nw) // 2,
+                                  (height - target_h) // 2))
+    # 最後の2割で素の次場面へ溶ける（枠が消えて本編に入る）。
+    out = clamp01((p - 0.8) / 0.2)
+    if out > 0:
+        frame = Image.blend(frame.convert("RGB"), b.convert("RGB"),
+                            ease_in_out(out)).convert("RGBA")
+    return frame
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4304,6 +4442,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return chevron_sweep_frame(a, b, p, transition)
     if ttype == "color_wash":
         return color_wash_frame(a, b, p, transition)
+    if ttype in CARD_SPIN_TYPES:
+        return card_spin_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
