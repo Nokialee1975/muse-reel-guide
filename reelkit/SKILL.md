@@ -1100,3 +1100,19 @@ B判定だった spin_frame / stack_frames を production 転換として
 - 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
   回転は横でも縦でもないので明るさグライドは付けない。
 - 作例は `examples/recipe_spin_stack_frames.json`。
+
+## chevron_swipe / corner_orbit正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+- `chevron_swipe`: production転換。>形の境目（先端は進行方向）が
+  抜けて前場面を押し出し、去る場面はズームアップする。幕・色帯
+  なしで写真→写真の速い切り替え用。既定 尺0.5秒・from_left・
+  dip400（720換算）・zoom1.35。whoosh既定は横移動・グライドなし。
+  テロップは box_caption 併用＋face_box（転換中は顔が流れるため
+  テロップは前後）。
+- `corner_orbit`: productionオーバーレイ（文字なし）。L字
+  ブラケット2つが対角で枠周長を巡回、6秒周期（ゆっくり→
+  スナップ→ゆっくり、単体実測アンカー流用）。既定 inset0.065・
+  bar18・arm0.54・白。face_boxが枠帯に触れたらinsetをずらして
+  避け、避けられなければ出さず警告。文言は box_caption 併用。
+- 作例 `examples/recipe_chevron_swipe_corner_orbit.json`。
+  単体関数のホイル背景・文言・黄画面は正式型に入れていない。

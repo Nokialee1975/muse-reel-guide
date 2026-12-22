@@ -69,7 +69,8 @@ WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
 TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
-                    "color_wash", "spin_frame", "stack_frames"}
+                    "color_wash", "spin_frame", "stack_frames",
+                    "chevron_swipe"}
 
 # color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
 # 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
@@ -100,7 +101,7 @@ CARD_SPIN_DEFAULT_FRAMES = {
 }
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title", "rainbow_lyric"}
+                 "chapter_title", "rainbow_lyric", "corner_orbit"}
 
 # rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
 # 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
@@ -111,6 +112,31 @@ OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
 RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
 RAINBOW_LYRIC_DEFAULT_TILT = -3.0
 RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
+
+# chevron_swipe正式型（2026-12-22）: 単体関数（boosted.chevron_swipe、
+# Boostedボクシングジム動画5.0-5.4秒）の「>形の境目が抜けて前場面を
+# 押し出す」ワイプをproduction転換化。境目の先端は進行方向を向く
+# （矢印ルール）。去る場面は同時にズームアップする。chevron_wipe
+# （色幕）/ chevron_sweep（色帯）とは違い、幕も帯もなく場面同士が
+# 直接押し合うので、写真→写真の速い切り替えに向く。既定は単体の
+# 実測寄り（dip 720換算400px）だが、転換尺は0.5秒・zoomは1.35倍に
+# 抑えた（単体0.9秒・1.8倍は重なりが長く顔が大きく流れるため）。
+CHEVRON_SWIPE_DEFAULT_DURATION = 0.5
+CHEVRON_SWIPE_DEFAULT_DIP = 400.0
+CHEVRON_SWIPE_DEFAULT_ZOOM = 1.35
+CHEVRON_SWIPE_DIRECTIONS = ("from_left", "from_right")
+
+# corner_orbit正式型（2026-12-22）: 単体関数（boosted.corner_orbit、
+# Boostedバー動画）の「L字ブラケット2つが対角で写真の周長を巡回」を
+# productionオーバーレイ化。ホイル背景・文言は持たず、映像・写真の
+# 上に枠だけ重ねる（文言はbox_caption等を併用）。ゆっくり動いて
+# 途中で速くスナップする6秒周期の動きは単体の実測アンカーを流用。
+# 枠は画面端寄りなので顔に被りにくいが、face_boxが枠帯に触れる
+# ときはinsetをずらして避け、避けられなければ出さずに警告する。
+CORNER_ORBIT_DEFAULT_PERIOD = 6.0
+CORNER_ORBIT_DEFAULT_INSET = 0.065
+CORNER_ORBIT_DEFAULT_BAR = 18.0
+CORNER_ORBIT_DEFAULT_ARM = 0.54
 
 
 class RecipeError(ValueError):
@@ -840,6 +866,40 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                     raise RecipeError(
                         f"segments[{i}].overlays[{j}].face_box は"
                         "正規化した4数値で指定してください")
+            if otype == "corner_orbit":
+                period = overlay.get("period", CORNER_ORBIT_DEFAULT_PERIOD)
+                if not _is_number(period) or float(period) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].period は"
+                        "正の秒数で指定してください")
+                overlay["period"] = float(period)
+                inset = overlay.get("inset", CORNER_ORBIT_DEFAULT_INSET)
+                if not _is_number(inset) or not 0.0 <= float(inset) <= 0.2:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].inset は"
+                        "0〜0.2で指定してください")
+                overlay["inset"] = float(inset)
+                bar = overlay.get("bar", CORNER_ORBIT_DEFAULT_BAR)
+                if not _is_number(bar) or not 2 <= float(bar) <= 80:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].bar は"
+                        "2〜80（720幅換算px）で指定してください")
+                overlay["bar"] = float(bar)
+                arm = overlay.get("arm", CORNER_ORBIT_DEFAULT_ARM)
+                if not _is_number(arm) or not 0.1 <= float(arm) <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].arm は"
+                        "0.1〜1.0（画面幅比）で指定してください")
+                overlay["arm"] = float(arm)
+                parse_color(overlay.get("color"), WHITE)
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
             if otype == "lower_third":
                 # 第7弾: 名前・肩書き／出典の札。顔と安全ゾーンを避け、
                 # 左のアクセント帯＋名前＋補助行で出す。
@@ -977,6 +1037,8 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             tdur = transition.get(
                 "duration",
                 COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
+                else CHEVRON_SWIPE_DEFAULT_DURATION
+                if ttype == "chevron_swipe"
                 else CARD_SPIN_DEFAULT_DURATION.get(ttype, 0.6))
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
@@ -1020,6 +1082,25 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                             "色のリストで指定してください")
                     for col in frames:
                         parse_color(col, WHITE)
+            if ttype == "chevron_swipe":
+                direction = transition.get("direction", "from_left")
+                if direction not in CHEVRON_SWIPE_DIRECTIONS:
+                    raise RecipeError(
+                        f"segments[{i}].transition.direction が不正です: "
+                        f"{direction!r}")
+                transition["direction"] = direction
+                dip = transition.get("dip", CHEVRON_SWIPE_DEFAULT_DIP)
+                if not _is_number(dip) or not 0 <= float(dip) <= 720:
+                    raise RecipeError(
+                        f"segments[{i}].transition.dip は"
+                        "0〜720（720幅換算px）で指定してください")
+                transition["dip"] = float(dip)
+                zoom = transition.get("zoom", CHEVRON_SWIPE_DEFAULT_ZOOM)
+                if not _is_number(zoom) or not 1.0 <= float(zoom) <= 2.5:
+                    raise RecipeError(
+                        f"segments[{i}].transition.zoom は"
+                        "1.0〜2.5で指定してください")
+                transition["zoom"] = float(zoom)
             next_duration = segments[i + 1].get("duration")
             if _is_number(next_duration) and tdur >= min(duration, next_duration):
                 raise RecipeError("transitionは前後のセグメントより短くしてください")
@@ -1134,6 +1215,11 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
     "stack_frames": {"length_factor": 0.8, "length_min": 0.35,
                      "length_max": 0.85, "volume": 0.20,
                      "peak_ratio": 0.65},
+    # 場面同士が押し合う速いワイプ。chevron_sweep寄りの短さで、
+    # ピークは境目が画面中央を抜ける中盤。横移動なのでグライドなし。
+    "chevron_swipe": {"length_factor": 0.9, "length_min": 0.3,
+                      "length_max": 0.8, "volume": 0.19,
+                      "peak_ratio": 0.55},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -1688,6 +1774,10 @@ def transition_sfx_cues(recipe: dict[str, Any],
             cue["direction"] = str(
                 transition.get("direction", "from_left"))
             cue["axis"] = slide_panel_axis(transition.get("direction"))
+        elif transition.get("type") == "chevron_swipe":
+            cue["direction"] = str(
+                transition.get("direction", "from_left"))
+            cue["axis"] = "horizontal"
         elif transition.get("type") in CARD_SPIN_TYPES:
             # 回転は横でも縦でもないので明るさグライドは付けない。
             cue["axis"] = "rotation"
@@ -3281,11 +3371,14 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = chapter_title_layout(size, overlay, warnings)
     elif otype == "rainbow_lyric":
         _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
+    elif otype == "corner_orbit":
+        _layer, layout = corner_orbit_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
                           "lower_third / chapter_title / "
-                          f"rainbow_lyric です: {otype!r}")
+                          "rainbow_lyric / corner_orbit です: "
+                          f"{otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3798,6 +3891,145 @@ def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
     return colored
 
 
+def _corner_orbit_rect(size, inset):
+    width, height = size
+    ix = width * inset
+    iy = height * inset * 0.62
+    return (ix, iy, width - ix, height - iy)
+
+
+def _corner_orbit_touches_face(size, rect, bar, face_box):
+    """枠帯（4辺）が顔そのものに触れるか。文字用の髪マージン込み
+    判定（overlaps_face）だと画面端の枠が常に触れてしまうため、
+    枠は顔ボックス自体との重なりで見る（頭上を抜けるのは可）。"""
+    x0, y0, x1, y1 = rect
+    bands = [(x0, y0, x1, y0 + bar), (x0, y1 - bar, x1, y1),
+             (x0, y0, x0 + bar, y1), (x1 - bar, y0, x1, y1)]
+    width, height = size
+    fx0, fy0 = face_box[0] * width, face_box[1] * height
+    fx1, fy1 = face_box[2] * width, face_box[3] * height
+    return any(not (band[2] <= fx0 or band[0] >= fx1
+                    or band[3] <= fy0 or band[1] >= fy1)
+               for band in bands)
+
+
+def corner_orbit_layout(size: tuple[int, int], overlay: dict[str, Any],
+                        warnings: list[str]):
+    """corner_orbit の実配置と描画用束（2026-12-22正式型）。
+
+    L字ブラケット2つが対角で枠の周長を巡回する、文字なし枠
+    オーバーレイ。face_boxが枠帯に触れるときはinset候補を順に
+    試して避け、どれでも触れるなら出さずに警告する（顔に枠を
+    被せない）。文言はbox_caption等を併用する。
+    """
+    width, height = size
+    bar = float(overlay.get("bar", CORNER_ORBIT_DEFAULT_BAR)) * width / 720.0
+    inset = float(overlay.get("inset", CORNER_ORBIT_DEFAULT_INSET))
+    face_box = overlay.get("face_box")
+    hidden = False
+    rect = _corner_orbit_rect(size, inset)
+    if face_box is not None and _corner_orbit_touches_face(
+            size, rect, bar, face_box):
+        for cand in (0.03, 0.10, 0.14, 0.0):
+            cand_rect = _corner_orbit_rect(size, cand)
+            if not _corner_orbit_touches_face(size, cand_rect, bar,
+                                              face_box):
+                rect, inset = cand_rect, cand
+                break
+        else:
+            hidden = True
+            warnings.append(
+                "corner_orbitの枠が顔範囲に触れるため表示しません")
+    layout = {"type": "corner_orbit", "size": tuple(size),
+              "box": [float(v) for v in rect],
+              "text": [float(v) for v in rect], "lines": []}
+    bundle = {"layout": layout, "rect": rect, "bar": bar,
+              "arm": float(overlay.get("arm", CORNER_ORBIT_DEFAULT_ARM))
+              * width,
+              "color": parse_color(overlay.get("color"), WHITE),
+              "period": float(overlay.get(
+                  "period", CORNER_ORBIT_DEFAULT_PERIOD)),
+              "hidden": hidden}
+    return bundle, layout
+
+
+def _orbit_offset_ratio(t: float, period: float) -> float:
+    """ブラケット中心の周長オフセット（半周長比）。単体関数の実測
+    アンカー（6秒周期で半周進む。ゆっくり→0.5秒スナップ→ゆっくり）
+    をCatmull-Rom補間でなめらかにつなぐ。"""
+    anchors = [(-1.0, -41.0), (0.0, 0.0), (1.0, 33.0), (2.0, 100.0),
+               (3.0, 310.0), (3.25, 385.0), (3.5, 651.0),
+               (3.75, 1156.0), (4.0, 1352.0), (5.0, 1534.0),
+               (6.0, 1575.0), (7.0, 1608.0)]
+    u = (t % period) / period * 6.0
+    for k in range(len(anchors) - 1):
+        t0, v0 = anchors[k]
+        t1, v1 = anchors[k + 1]
+        if t0 <= u <= t1:
+            vm = anchors[max(k - 1, 0)][1]
+            vp = anchors[min(k + 2, len(anchors) - 1)][1]
+            q = (u - t0) / (t1 - t0) if t1 > t0 else 0.0
+            value = 0.5 * ((2 * v0) + (-vm + v1) * q
+                           + (2 * vm - 5 * v0 + 4 * v1 - vp) * q * q
+                           + (-vm + 3 * v0 - 3 * v1 + vp) * q * q * q)
+            return value / 1575.0
+    return 1.0
+
+
+def _draw_perimeter_segment(draw, rect, thick, s0, length, fill):
+    """矩形の周長に沿った区間 [s0, s0+length) を帯で描く（左上角0・
+    時計回り）。帯は矩形の内側に寄せる。"""
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    per = 2 * (w + h)
+    a = s0 % per
+    b = a + length
+    spans = []
+    while b > per:
+        spans.append((a, per))
+        b -= per
+        a = 0
+    spans.append((a, b))
+    for sa, sb in spans:
+        lo, hi = max(sa, 0), min(sb, w)
+        if hi > lo:
+            draw.rectangle([x0 + lo, y0, x0 + hi, y0 + thick], fill=fill)
+        lo, hi = max(sa, w), min(sb, w + h)
+        if hi > lo:
+            draw.rectangle([x1 - thick, y0 + (lo - w), x1,
+                            y0 + (hi - w)], fill=fill)
+        lo, hi = max(sa, w + h), min(sb, 2 * w + h)
+        if hi > lo:
+            draw.rectangle([x1 - (hi - (w + h)), y1 - thick,
+                            x1 - (lo - (w + h)), y1], fill=fill)
+        lo, hi = max(sa, 2 * w + h), min(sb, per)
+        if hi > lo:
+            draw.rectangle([x0, y1 - (hi - (2 * w + h)),
+                            x0 + thick, y1 - (lo - (2 * w + h))],
+                           fill=fill)
+
+
+def corner_orbit_layer(size: tuple[int, int], overlay: dict[str, Any],
+                       bundle: dict[str, Any], t: float) -> Image.Image:
+    """時刻 t（オーバーレイ内秒）の corner_orbit 透明レイヤー。"""
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    if bundle.get("hidden"):
+        return layer
+    rect = bundle["rect"]
+    x0, y0, x1, y1 = rect
+    pw, ph = x1 - x0, y1 - y0
+    per = 2 * (pw + ph)
+    offset = _orbit_offset_ratio(t, bundle["period"]) * (per / 2)
+    seg_len = 2 * bundle["arm"]
+    draw = ImageDraw.Draw(layer)
+    # ブラケット1: 右上角中心、2: 左下角中心（対角）。
+    for center in (pw + offset, (2 * pw + ph) + offset):
+        _draw_perimeter_segment(draw, rect, bundle["bar"],
+                                center - seg_len / 2, seg_len,
+                                bundle["color"])
+    return layer
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -4166,6 +4398,14 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
             frame.alpha_composite(_with_alpha(
                 rainbow_lyric_layer(frame.size, overlay, layer, t),
                 fade_out))
+    elif otype == "corner_orbit":
+        fade_in = clamp01(t / 0.25)
+        fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+        alpha = min(fade_in, fade_out)
+        if alpha > 0:
+            frame.alpha_composite(_with_alpha(
+                corner_orbit_layer(frame.size, overlay, layer, t),
+                alpha))
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
         # 読ませ、薄れて去る）。章札も名前札も同じ動きでそろえる。
@@ -4630,6 +4870,51 @@ def card_spin_frame(a: Image.Image, b: Image.Image, p: float,
     return frame
 
 
+def chevron_swipe_frame(a: Image.Image, b: Image.Image, p: float,
+                        transition: dict[str, Any]) -> Image.Image:
+    """chevron_swipe転換: >形の境目が抜けて前場面を押し出す。
+
+    境目の先端（中央）は進行方向を向き、上下端は dip だけ遅れる。
+    去る場面は同時に zoom 倍までズームアップする。幕も色帯も
+    ないので、写真→写真の速い切り替えに向く。文字は持たせない
+    （テロップは box_caption 等を併用し、顔ガードはそちらの
+    face_box で効かせる。転換中は顔がズームで流れるため、
+    テロップは前後が安全）。
+    """
+    width, height = a.size
+    direction = str(transition.get("direction", "from_left"))
+    dip = float(transition.get("dip", CHEVRON_SWIPE_DEFAULT_DIP)) \
+        * width / 720.0
+    zoom = float(transition.get("zoom", CHEVRON_SWIPE_DEFAULT_ZOOM))
+    u = ease_in_out(clamp01(p))
+    a_img = a
+    if zoom != 1.0:
+        scale = 1.0 + (zoom - 1.0) * ease_out_cubic(u)
+        nw, nh = max(1, int(width * scale)), max(1, int(height * scale))
+        big = a.convert("RGB").resize((nw, nh), Image.LANCZOS)
+        left, top = (nw - width) // 2, (nh - height) // 2
+        a_img = big.crop((left, top, left + width, top + height)) \
+            .convert("RGBA")
+    cy = height * 0.45
+    xs = np.arange(width, dtype=np.float32)
+    ys = np.arange(height, dtype=np.float32)[:, None]
+    lag = dip * np.abs(ys - cy) / (height / 2)
+    soft = max(4.0, 24.0 * width / 720.0)
+    if direction == "from_right":
+        tip = (width + dip) - u * (width + 2 * dip)
+        edge = tip + lag
+        m = np.clip((edge - xs[None, :] + soft / 2) / soft, 0.0, 1.0)
+    else:  # from_left: 先端が左→右へ抜け、左側が次場面
+        tip = -dip + u * (width + 2 * dip)
+        edge = tip - lag
+        m = np.clip((xs[None, :] - edge + soft / 2) / soft, 0.0, 1.0)
+    arr_a = np.asarray(a_img.convert("RGB")).astype(np.float32)
+    arr_b = np.asarray(b.convert("RGB")).astype(np.float32)
+    out = arr_b * (1.0 - m[..., None]) + arr_a * m[..., None]
+    return Image.fromarray(
+        np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4647,6 +4932,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return color_wash_frame(a, b, p, transition)
     if ttype in CARD_SPIN_TYPES:
         return card_spin_frame(a, b, p, transition)
+    if ttype == "chevron_swipe":
+        return chevron_swipe_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
@@ -4738,6 +5025,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "rainbow_lyric":
                 layer, layout = rainbow_lyric_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "corner_orbit":
+                layer, layout = corner_orbit_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

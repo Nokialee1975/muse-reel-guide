@@ -1971,3 +1971,90 @@ class CardSpinTransitionTests(unittest.TestCase):
             self.assertNotIn("pitch_glide_semitones", cue)
             # ピークは着地寄り（転換の後半）。
             self.assertGreater(cue["peak_ratio"], 0.5)
+
+
+class ChevronSwipeCornerOrbitTests(unittest.TestCase):
+    """chevron_swipe / corner_orbit正式型（2026-12-22）。"""
+
+    def test_swipe_endpoints_and_direction(self):
+        a = Image.new("RGBA", (360, 640), (200, 60, 60, 255))
+        b = Image.new("RGBA", (360, 640), (60, 60, 200, 255))
+        for direction, left, right in (
+                ("from_left", (60, 60, 200), (200, 60, 60)),
+                ("from_right", (200, 60, 60), (60, 60, 200))):
+            tr = {"type": "chevron_swipe", "direction": direction}
+            self.assertEqual(
+                transition_frame(a, b, 0, tr).getpixel((180, 288))[:3],
+                (200, 60, 60))
+            self.assertEqual(
+                transition_frame(a, b, 1, tr).getpixel((180, 288))[:3],
+                (60, 60, 200))
+            mid = transition_frame(a, b, 0.5, tr)
+            # 中央行（先端の高さ）は端で次/前場面に分かれている。
+            self.assertEqual(mid.getpixel((10, 288))[:3], left)
+            self.assertEqual(mid.getpixel((350, 288))[:3], right)
+            # 先端は進行方向を向く: 中央行の境目は上下端より進んでいる。
+            top = transition_frame(a, b, 0.5, tr).getpixel((10, 10))[:3]
+            if direction == "from_left":
+                # 上下端は遅れるので、左上はまだ前場面寄り（赤が優勢）。
+                self.assertGreater(top[0], top[2])
+
+    def test_orbit_layer_and_face_guard(self):
+        from reelkit.production import (corner_orbit_layout,
+                                       corner_orbit_layer)
+        warnings = []
+        bundle, _layout = corner_orbit_layout(
+            (720, 1280),
+            {"type": "corner_orbit", "face_box": [0.3, 0.3, 0.7, 0.55]},
+            warnings)
+        self.assertEqual(warnings, [])
+        self.assertFalse(bundle["hidden"])
+        layer = corner_orbit_layer((720, 1280), {}, bundle, 0.0)
+        self.assertIsNotNone(layer.getbbox())
+        # 周期で元の絵に戻る（6秒で半周、ブラケットは対角で入替）。
+        again = corner_orbit_layer((720, 1280), {}, bundle, 6.0)
+        self.assertEqual(layer.tobytes(), again.tobytes())
+        # 顔が全面なら枠を出さず警告する。
+        warnings = []
+        bundle, _layout = corner_orbit_layout(
+            (720, 1280),
+            {"type": "corner_orbit", "face_box": [0, 0, 1, 1]},
+            warnings)
+        self.assertTrue(bundle["hidden"])
+        self.assertTrue(warnings)
+        self.assertIsNone(
+            corner_orbit_layer((720, 1280), {}, bundle, 0.0).getbbox())
+
+    def test_validation_example_and_sfx(self):
+        from reelkit.production import transition_sfx_cues
+        path = (Path(__file__).resolve().parent.parent
+                / "examples"
+                / "recipe_chevron_swipe_corner_orbit.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        tr = validated["segments"][0]["transition"]
+        self.assertEqual(tr["duration"], 0.5)
+        self.assertEqual(tr["direction"], "from_left")
+        self.assertEqual(tr["dip"], 400.0)
+        self.assertEqual(tr["zoom"], 1.35)
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["period"], 6.0)
+        cues = transition_sfx_cues(validated)
+        self.assertEqual(len(cues), 2)
+        for cue in cues:
+            self.assertEqual(cue["transition_type"], "chevron_swipe")
+            self.assertEqual(cue["axis"], "horizontal")
+            self.assertNotIn("pitch_glide_semitones", cue)
+        for bad in ({"type": "chevron_swipe", "direction": "up"},
+                    {"type": "chevron_swipe", "dip": 999},
+                    {"type": "chevron_swipe", "zoom": 0.5}):
+            recipe["segments"][0]["transition"] = bad
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=path.parent)
+        recipe["segments"][0]["transition"] = {"type": "chevron_swipe"}
+        for bad_overlay in ({"type": "corner_orbit", "period": 0},
+                            {"type": "corner_orbit", "inset": 0.5},
+                            {"type": "corner_orbit", "color": "pinkish"}):
+            recipe["segments"][0]["overlays"][0] = bad_overlay
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=path.parent)

@@ -171,6 +171,24 @@ production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
 （転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
 作例は `examples/recipe_spin_stack_frames.json`。
 
+写真→写真を速く押し合って切り替える正式型は production レシピの
+転換 `chevron_swipe`（2026-12-22 追加）。>形の境目（先端は進行
+方向を向く）が抜け、去る場面は同時にズームアップする。幕も色帯も
+ないので `chevron_wipe` / `chevron_sweep` より素早く、写真の
+連続切り替えに向く。既定は尺0.5秒・`direction: "from_left"`・
+`dip` 400（720幅換算px、上下端の遅れ）・`zoom` 1.35。
+文字は持たないのでテロップは `box_caption` 等を併用する。
+
+映像・写真の上に枠だけ重ねる正式型は production オーバーレイ
+`corner_orbit`（2026-12-22 追加）。L字ブラケット2つが対角で
+枠の周長を巡回し、ゆっくり動いて途中で速くスナップする
+6秒周期。文字なしで、文言は `box_caption` 等を併用する。
+`period` 省略時6秒、`inset` 省略時0.065、`bar` 省略時18
+（720幅換算px）、`arm` 省略時0.54（画面幅比）、`color` 省略時白。
+`face_box` が枠帯に触れるときは inset をずらして避け、
+避けられなければ表示せず警告する。
+作例は `examples/recipe_chevron_swipe_corner_orbit.json`。
+
 `end_card` の使い方:
 
 ```python
