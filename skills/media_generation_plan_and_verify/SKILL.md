@@ -206,3 +206,9 @@ https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
 Sources collected 2026-12-22 via Google search:
 https://link.springer.com/article/10.1186/s13640-024-00645-0 ,
 https://kahma.io/blog/choosing-an-arcface-verifier-thresholds-030-and-035.php
+
+## 実機確認と細部チェック（2026-12-22反省から）
+- 手順系コンテンツは作る前に実機で全手順を確認する。設定項目名・場所・選択肢は実機が正。
+- 原因・手順のパターンを洗い出す。
+- 作った後は自分で細部までチェックして直す: コンタクトシート目視（画面内の文字・ロゴ・色）、音声と映像の尺一致、ナレーションが最後まで切れていないか。
+- アカウントのキャラクターはアイコン等の実物を見てから作る。
