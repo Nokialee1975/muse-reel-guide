@@ -1971,3 +1971,149 @@ class CardSpinTransitionTests(unittest.TestCase):
             self.assertNotIn("pitch_glide_semitones", cue)
             # ピークは着地寄り（転換の後半）。
             self.assertGreater(cue["peak_ratio"], 0.5)
+
+
+class HatchFrameSweepTests(unittest.TestCase):
+    """hatch_frame / hatch_sweep正式型（2026-12-22）: 斜線枠と斜線帯転換。"""
+
+    def _recipe(self, overlay=None, transition=None):
+        segment = {"type": "solid", "color": [38, 52, 92],
+                   "duration": 3.4}
+        if overlay is not None:
+            segment["overlays"] = [overlay]
+        if transition is not None:
+            segment["transition"] = transition
+        return {"output": {"width": 720, "height": 1280, "fps": 30},
+                "segments": [segment,
+                             {"type": "solid", "color": [24, 68, 64],
+                              "duration": 3.4}]}
+
+    def test_hatch_frame_antiphase_and_face_guard(self):
+        import numpy as np
+        from reelkit.production import (apply_overlay, hatch_frame_layer,
+                                       hatch_frame_layout)
+        overlay = {"type": "hatch_frame", "text": "新作、きたよ",
+                   "start": 0.0, "duration": 3.0,
+                   "face_box": [0.3, 0.2, 0.7, 0.45]}
+        warnings = []
+        bundle, layout = hatch_frame_layout((720, 1280), overlay,
+                                            warnings)
+        self.assertEqual(warnings, [])
+        self.assertTrue(layout["text_visible"])
+        # 文言は顔範囲（y 256〜576）の下に置かれる
+        self.assertGreater(layout["text"][1], 0.45 * 1280)
+        line_mask = bundle["line_mask"]
+        text_mask = bundle["text_mask"] > 0.9
+        # 前半周期: 枠は白、文言は黄（逆相）。後半: 枠は黄、文言は白。
+        early = np.asarray(hatch_frame_layer(
+            (720, 1280), overlay, bundle, 0.25))
+        late = np.asarray(hatch_frame_layer(
+            (720, 1280), overlay, bundle, 0.65))
+        self.assertEqual(
+            tuple(early[line_mask][:, :3].mean(axis=0).round()),
+            (255.0, 255.0, 255.0))
+        self.assertEqual(
+            tuple(early[text_mask][:, :3].mean(axis=0).round()),
+            (253.0, 214.0, 16.0))
+        self.assertEqual(
+            tuple(late[line_mask][:, :3].mean(axis=0).round()),
+            (253.0, 214.0, 16.0))
+        self.assertEqual(
+            tuple(late[text_mask][:, :3].mean(axis=0).round()),
+            (255.0, 255.0, 255.0))
+        # flash=false は枠が白のまま、文言は黄で固定。
+        still = np.asarray(hatch_frame_layer(
+            (720, 1280), dict(overlay, flash=False), bundle, 0.65))
+        self.assertEqual(
+            tuple(still[line_mask][:, :3].mean(axis=0).round()),
+            (255.0, 255.0, 255.0))
+        base = Image.new("RGBA", (720, 1280), (38, 52, 92, 255))
+        drawn = apply_overlay(base.copy(), overlay, 0.25, bundle)
+        self.assertNotEqual(drawn.getpixel((5, 5))[:3], (38, 52, 92))
+
+    def test_hatch_frame_text_dropped_when_no_safe_spot(self):
+        from reelkit.production import hatch_frame_layout
+        # 顔が安全ゾーン全体を覆う場合は文言なし＋警告（枠だけ）。
+        overlay = {"type": "hatch_frame", "text": "新作、きたよ",
+                   "face_box": [0.05, 0.05, 0.95, 0.95]}
+        warnings = []
+        _bundle, layout = hatch_frame_layout((720, 1280), overlay,
+                                             warnings)
+        self.assertFalse(layout["text_visible"])
+        self.assertTrue(any("文言なし" in w for w in warnings))
+        # 文言なし指定は枠だけでも警告なし。
+        warnings = []
+        _bundle, layout = hatch_frame_layout(
+            (720, 1280), {"type": "hatch_frame"}, warnings)
+        self.assertEqual(warnings, [])
+        self.assertFalse(layout["text_visible"])
+
+    def test_hatch_sweep_endpoints_and_band_switch(self):
+        a = Image.new("RGBA", (200, 320), (40, 60, 100, 255))
+        b = Image.new("RGBA", (200, 320), (20, 90, 70, 255))
+        transition = {"type": "hatch_sweep"}
+        self.assertEqual(
+            transition_frame(a, b, 0, transition).getpixel((100, 160)),
+            (40, 60, 100, 255))
+        self.assertEqual(
+            transition_frame(a, b, 1, transition).getpixel((100, 160)),
+            (20, 90, 70, 255))
+        # 中盤では左上が次場面、右下が前場面（帯の下で切替）。
+        mid = transition_frame(a, b, 0.5, transition)
+        self.assertEqual(mid.getpixel((10, 10))[:3], (20, 90, 70))
+        self.assertEqual(mid.getpixel((190, 310))[:3], (40, 60, 100))
+        # 帯の中には白半透明の斜線が乗る（前場面より明るい画素）。
+        band = transition_frame(a, b, 0.75, transition)
+        self.assertGreater(band.getpixel((190, 310))[0], 100)
+
+    def test_validation_defaults_and_rejects(self):
+        validated = validate_recipe(self._recipe(
+            overlay={"type": "hatch_frame", "text": "新作"},
+            transition={"type": "hatch_sweep"}), base_dir=".")
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["period"], 1.0)
+        self.assertAlmostEqual(overlay["inset_x"], 63 / 720)
+        transition = validated["segments"][0]["transition"]
+        self.assertEqual(transition["duration"], 1.2)
+        self.assertAlmostEqual(transition["line_alpha"], 160 / 255)
+        self.assertEqual(transition["band_width"], 0.6)
+        for bad in ({"type": "hatch_frame", "period": 0},
+                    {"type": "hatch_frame", "flash": "yes"},
+                    {"type": "hatch_frame", "position": "middle"},
+                    {"type": "hatch_frame", "inset_x": 0.5},
+                    {"type": "hatch_frame", "line_width": 50},
+                    {"type": "hatch_frame", "color": "yellowish"}):
+            with self.assertRaises(RecipeError):
+                validate_recipe(self._recipe(overlay=bad), base_dir=".")
+        for bad in ({"type": "hatch_sweep", "line_alpha": 1.5},
+                    {"type": "hatch_sweep", "band_width": 0},
+                    {"type": "hatch_sweep", "color": "whitish"}):
+            with self.assertRaises(RecipeError):
+                validate_recipe(self._recipe(transition=bad),
+                                base_dir=".")
+
+    def test_example_recipe_and_sfx_defaults(self):
+        from reelkit.production import (transition_pitch_glide,
+                                       transition_sfx_cues,
+                                       transition_sfx_defaults)
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_hatch.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        types = [o["type"] for seg in validated["segments"]
+                 for o in seg.get("overlays", [])]
+        self.assertEqual(types, ["hatch_frame", "hatch_frame",
+                                 "box_caption"])
+        cues = transition_sfx_cues(validated)
+        self.assertEqual(len(cues), 2)
+        for cue in cues:
+            self.assertEqual(cue["transition_type"], "hatch_sweep")
+            self.assertEqual(cue["axis"], "diagonal")
+            self.assertEqual(cue["direction"],
+                             "top_left_to_bottom_right")
+            # 左上→右下の縦成分ぶん、下降グライドは縦転換の半分。
+            self.assertEqual(cue["pitch_glide_semitones"], -4.0)
+        defaults = transition_sfx_defaults({"type": "hatch_sweep"})
+        self.assertLess(defaults["volume"], 0.22)
+        self.assertEqual(transition_pitch_glide(
+            {"type": "hatch_sweep"}), -4.0)

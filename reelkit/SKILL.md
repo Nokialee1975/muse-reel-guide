@@ -1100,3 +1100,40 @@ B判定だった spin_frame / stack_frames を production 転換として
 - 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
   回転は横でも縦でもないので明るさグライドは付けない。
 - 作例は `examples/recipe_spin_stack_frames.json`。
+
+## hatch_frame / hatch_sweep正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった hatch_frame / hatch_sweep（単体関数、元ネタ Boosted
+"Sunnies"）を production 化した。hatch_frame は画面端の斜線枠が
+点滅するオーバーレイ、hatch_sweep は斜線帯がなめて切り替える転換。
+
+- レシピ: `"overlays": [{"type": "hatch_frame",
+  "text": "新作、きたよ", "start": 0.2, "duration": 3.0,
+  "face_box": [0.3, 0.2, 0.7, 0.45]}]` と
+  `"transition": {"type": "hatch_sweep"}`。
+- hatch_frame 既定は単体関数の実測寄り（周期 period 1.0秒、
+  白↔黄 #fdd610、線間隔39・線幅11（720換算px）、枠の内側
+  x63/720・y71/1280、font Zen Maru Gothic Black）。白→黄は
+  パッと切り替わり、黄→白は上→左→右→下の順にスイープして戻る。
+  文言は任意で枠と逆相（枠が白いとき黄、黄色いとき白）。
+  flash: false で枠は白・文言は黄で固定（元ネタ終盤の形）。
+  color / base_color / inset_x / inset_y / line_period /
+  line_width / sub_text で調整可。
+- 文言の配置は position（lower 既定 / upper / center）を優先し、
+  face_box があれば顔ガードと安全ゾーンの両方に収まる候補を探す。
+  収まらなければ文言なしで枠だけ描き、警告する（顔に文字を
+  被せない）。枠自体は画面端なので通常は顔に被らないが、顔が
+  端まで寄っていれば警告する。
+- hatch_sweep 既定は尺1.2秒、帯の線は白・不透明度160/255、
+  band_width 0.6（幅+高さに対する比率。単体関数は全面カバー用に
+  1.3倍と広いが、転換では切替境界を帯の中で見せるため絞った）。
+  帯の中央を境に後ろ側が次場面になる。線の隙間から場面が見える
+  半透明の斜線テクスチャで、不透明なシェブロン帯が右→左へ進む
+  chevron_sweep とは質感も方向も違う。
+- hatch_sweep は文字を持たない。テロップは box_caption 等を
+  併用し、顔ガードはそちらの face_box で効かせる。転換whoosh
+  既定は柔らかく小さめ（volume 0.16、ピークは帯の中央）、
+  左上→右下の縦成分ぶん下降グライド -4半音（縦転換 ±8 の半分。
+  横成分はパン軸で中立）。
+- 単体関数（boosted.hatch_frame / hatch_sweep）は素材クリップ用
+  として残す。作例は `examples/recipe_hatch.json`。

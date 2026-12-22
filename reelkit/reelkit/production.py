@@ -45,7 +45,7 @@ from .core import (
     JP_FONTS, clamp01, ease_in_out, ease_out_back, ease_out_cubic,
     font_path, jp_font_path,
 )
-from .face_guard import overlaps_face
+from .face_guard import expand_box, overlaps_face
 from .motion_graphics import (
     ANNOTATION_MARKS, SCRATCH_SURFACES, SFX_KINDS,
     annotation_overlay_layer,
@@ -69,7 +69,8 @@ WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
 TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
-                    "color_wash", "spin_frame", "stack_frames"}
+                    "color_wash", "spin_frame", "stack_frames",
+                    "hatch_sweep"}
 
 # color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
 # 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
@@ -100,7 +101,7 @@ CARD_SPIN_DEFAULT_FRAMES = {
 }
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title", "rainbow_lyric"}
+                 "chapter_title", "rainbow_lyric", "hatch_frame"}
 
 # rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
 # 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
@@ -111,6 +112,30 @@ OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
 RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
 RAINBOW_LYRIC_DEFAULT_TILT = -3.0
 RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
+
+# hatch_frame / hatch_sweep正式型（2026-12-22）: 単体関数
+# （boosted.hatch_frame / hatch_sweep、元ネタ Boosted "Sunnies"）の
+# 斜線（ハッチ）を production 化する。hatch_frame は画面端の斜線枠が
+# 白↔黄で点滅するオーバーレイ（文言は任意で枠と逆相、face_box で
+# 顔を避ける）、hatch_sweep は斜線の帯が左上→右下へなめて帯の下で
+# 場面を切り替える転換（文字なし）。既定値は単体関数の実測寄り
+# （周期1.0秒、黄色 #fdd610、線間隔39・線幅11（720換算px）、
+# 枠の内側 x63/720・y71/1280、帯の線は白・不透明度160/255、
+# 通り抜け1.2秒）。chevron_sweep（不透明なシェブロン帯が右→左）と
+# 違い、こちらは半透明の斜線テクスチャで隙間から場面が見える。
+HATCH_DEFAULT_PERIOD = 1.0
+HATCH_DEFAULT_ACCENT = (253, 214, 16, 255)
+HATCH_DEFAULT_BASE = (255, 255, 255, 255)
+HATCH_DEFAULT_INSET_X = 63 / 720
+HATCH_DEFAULT_INSET_Y = 71 / 1280
+HATCH_DEFAULT_LINE_PERIOD = 39.0   # 720換算px
+HATCH_DEFAULT_LINE_WIDTH = 11.0    # 720換算px
+HATCH_FRAME_POSITIONS = ("lower", "upper", "center")
+HATCH_SWEEP_DEFAULT_DURATION = 1.2
+HATCH_SWEEP_DEFAULT_LINE_ALPHA = 160 / 255
+# 帯幅は (幅+高さ) に対する比率。単体関数は全面カバーのホールド用に
+# 1.3倍と広いが、転換では切替境界を帯の中で見せるため絞る。
+HATCH_SWEEP_DEFAULT_BAND_WIDTH = 0.6
 
 
 class RecipeError(ValueError):
@@ -840,6 +865,62 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                     raise RecipeError(
                         f"segments[{i}].overlays[{j}].face_box は"
                         "正規化した4数値で指定してください")
+            if otype == "hatch_frame":
+                # 斜線枠の点滅オーバーレイ。文言は任意（無ければ枠だけ）。
+                for key in ("text", "sub_text"):
+                    if overlay.get(key) is not None and not isinstance(
+                            overlay[key], str):
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} は"
+                            "文字列で指定してください")
+                period = overlay.get("period", HATCH_DEFAULT_PERIOD)
+                if not _is_number(period) or float(period) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].period は"
+                        "正の秒数で指定してください")
+                overlay["period"] = float(period)
+                if not isinstance(overlay.get("flash", True), bool):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].flash は"
+                        "true / false で指定してください")
+                if overlay.get("position", "lower") not in \
+                        HATCH_FRAME_POSITIONS:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].position は"
+                        " lower / upper / center で指定してください")
+                for key, default in (
+                        ("inset_x", HATCH_DEFAULT_INSET_X),
+                        ("inset_y", HATCH_DEFAULT_INSET_Y)):
+                    value = overlay.get(key, default)
+                    if not _is_number(value) \
+                            or not 0.0 <= float(value) <= 0.25:
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} は"
+                            "0〜0.25の比率で指定してください")
+                    overlay[key] = float(value)
+                line_period = overlay.get(
+                    "line_period", HATCH_DEFAULT_LINE_PERIOD)
+                line_width = overlay.get(
+                    "line_width", HATCH_DEFAULT_LINE_WIDTH)
+                if not _is_number(line_period) or float(line_period) <= 0 \
+                        or not _is_number(line_width) \
+                        or not 0 < float(line_width) <= float(line_period):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].line_period / "
+                        "line_width は 0 < line_width <= line_period"
+                        "（720換算px）で指定してください")
+                overlay["line_period"] = float(line_period)
+                overlay["line_width"] = float(line_width)
+                parse_color(overlay.get("color"), HATCH_DEFAULT_ACCENT)
+                parse_color(overlay.get("base_color"), HATCH_DEFAULT_BASE)
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
             if otype == "lower_third":
                 # 第7弾: 名前・肩書き／出典の札。顔と安全ゾーンを避け、
                 # 左のアクセント帯＋名前＋補助行で出す。
@@ -977,6 +1058,8 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             tdur = transition.get(
                 "duration",
                 COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
+                else HATCH_SWEEP_DEFAULT_DURATION
+                if ttype == "hatch_sweep"
                 else CARD_SPIN_DEFAULT_DURATION.get(ttype, 0.6))
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
@@ -1020,6 +1103,38 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                             "色のリストで指定してください")
                     for col in frames:
                         parse_color(col, WHITE)
+            if ttype == "hatch_sweep":
+                line_alpha = transition.get(
+                    "line_alpha", HATCH_SWEEP_DEFAULT_LINE_ALPHA)
+                if not _is_number(line_alpha) \
+                        or not 0.0 <= float(line_alpha) <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.line_alpha は"
+                        "0〜1で指定してください")
+                transition["line_alpha"] = float(line_alpha)
+                band_width = transition.get(
+                    "band_width", HATCH_SWEEP_DEFAULT_BAND_WIDTH)
+                if not _is_number(band_width) \
+                        or not 0.05 <= float(band_width) <= 2.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.band_width は"
+                        "0.05〜2.0（幅+高さに対する比率）で"
+                        "指定してください")
+                transition["band_width"] = float(band_width)
+                line_period = transition.get(
+                    "line_period", HATCH_DEFAULT_LINE_PERIOD)
+                line_width = transition.get(
+                    "line_width", HATCH_DEFAULT_LINE_WIDTH)
+                if not _is_number(line_period) or float(line_period) <= 0 \
+                        or not _is_number(line_width) \
+                        or not 0 < float(line_width) <= float(line_period):
+                    raise RecipeError(
+                        f"segments[{i}].transition.line_period / "
+                        "line_width は 0 < line_width <= line_period"
+                        "（720換算px）で指定してください")
+                transition["line_period"] = float(line_period)
+                transition["line_width"] = float(line_width)
+                parse_color(transition.get("color"), WHITE)
             next_duration = segments[i + 1].get("duration")
             if _is_number(next_duration) and tdur >= min(duration, next_duration):
                 raise RecipeError("transitionは前後のセグメントより短くしてください")
@@ -1134,6 +1249,11 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
     "stack_frames": {"length_factor": 0.8, "length_min": 0.35,
                      "length_max": 0.85, "volume": 0.20,
                      "peak_ratio": 0.65},
+    # hatch_sweepは半透明の斜線帯がなめる柔らかい転換。尺1.2秒に
+    # 対してwhooshは短く小さく、ピークは帯が画面中央を横切る時刻。
+    "hatch_sweep": {"length_factor": 0.75, "length_min": 0.3,
+                    "length_max": 0.85, "volume": 0.16,
+                    "peak_ratio": 0.5},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -1196,6 +1316,10 @@ def transition_pitch_glide(transition: dict[str, Any]) -> float:
             return CHEVRON_WIPE_PITCH_GLIDE_SEMITONES
         if direction == "down":
             return -CHEVRON_WIPE_PITCH_GLIDE_SEMITONES
+    if ttype == "hatch_sweep":
+        # 左上→右下の斜め移動。縦成分ぶんだけ、縦転換（±8）の
+        # 半分の下降グライドを付ける（横成分はパン軸で中立）。
+        return -CHEVRON_WIPE_PITCH_GLIDE_SEMITONES / 2
     return 0.0
 
 
@@ -1693,6 +1817,9 @@ def transition_sfx_cues(recipe: dict[str, Any],
             cue["axis"] = "rotation"
             cue["angle_start"] = float(transition.get(
                 "angle_start", CARD_SPIN_DEFAULT_ANGLE))
+        elif transition.get("type") == "hatch_sweep":
+            cue["direction"] = "top_left_to_bottom_right"
+            cue["axis"] = "diagonal"
         # 第12〜13弾: 縦移動の転換は移動方向へピッチ（明るさ）を
         # グライドさせる。横移動は中立。明示指定が優先し、
         # 0で無効化できる。
@@ -3281,11 +3408,13 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = chapter_title_layout(size, overlay, warnings)
     elif otype == "rainbow_lyric":
         _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
+    elif otype == "hatch_frame":
+        _layer, layout = hatch_frame_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
                           "lower_third / chapter_title / "
-                          f"rainbow_lyric です: {otype!r}")
+                          f"rainbow_lyric / hatch_frame です: {otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3798,6 +3927,247 @@ def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
     return colored
 
 
+def _hatch_edge_accent(phase: float, edge_id: int) -> float:
+    """枠の1辺のアクセント色量 (0.0-1.0)。単体関数の実測近似。
+
+    phase は1周期の位相 (0-1)。前半はベース色、位相0.5でパッと
+    アクセント色へ切り替わり、0.8から上→左→右→下の順に斜めに
+    スイープしてベース色へ戻る（boosted._hatch_edge_yellow と同じ）。
+    """
+    if phase < 0.5:
+        return 0.0
+    if phase < 0.8:
+        return 1.0
+    fall_delay = (0.13, 0.08, 0.05, 0.0)  # 下・左・右・上
+    return 1.0 - clamp01((phase - 0.8 - fall_delay[edge_id]) / 0.07)
+
+
+def hatch_frame_layout(size: tuple[int, int], overlay: dict[str, Any],
+                       warnings: list[str]):
+    """hatch_frame の実配置と描画用束（2026-12-22正式型）。
+
+    画面端の斜線（ハッチ）矩形枠が周期 period でベース色（既定白）↔
+    アクセント色（既定黄）を繰り返す。文言は任意で、枠と逆相の色に
+    なる（枠が白いとき黄、枠が黄色いとき白）。文言の配置は
+    position（lower 既定 / upper / center）を優先し、face_box が
+    あれば顔ガードと安全ゾーンの両方に収まる候補を下→上→中央の
+    順に探す。どこにも収まらなければ文言なしで枠だけ描き、警告する
+    （顔に文字を被せるより枠だけの方が安全）。枠自体は画面端なので
+    通常は顔に被らないが、顔が端まで寄っていれば警告する。
+    flash=false では枠はベース色のまま、文言はアクセント色で固定
+    （元ネタ終盤の静止レイアウト）。
+    """
+    width, height = size
+    scale = width / 720.0
+    inset_x = float(overlay.get("inset_x", HATCH_DEFAULT_INSET_X)) * width
+    inset_y = float(overlay.get("inset_y", HATCH_DEFAULT_INSET_Y)) * height
+    line_period = float(overlay.get(
+        "line_period", HATCH_DEFAULT_LINE_PERIOD)) * scale
+    line_width = float(overlay.get(
+        "line_width", HATCH_DEFAULT_LINE_WIDTH)) * scale
+    yy, xx = np.mgrid[0:height, 0:width]
+    lines = ((yy + xx) % max(line_period, 1.0)) < line_width
+    band = np.zeros((height, width), dtype=bool)
+    iy, ix = int(round(inset_y)), int(round(inset_x))
+    band[:iy, :] = True
+    band[height - iy:, :] = True
+    band[iy:height - iy, :ix] = True
+    band[iy:height - iy, width - ix:] = True
+    edge = np.full((height, width), -1, dtype=np.int8)
+    edge[:iy, :] = 3
+    edge[height - iy:, :] = 0
+    edge[iy:height - iy, :ix] = 1
+    edge[iy:height - iy, width - ix:] = 2
+    line_mask = lines & band
+    face_box = overlay.get("face_box")
+    if face_box is not None:
+        ex0, ey0, ex1, ey1 = expand_box(
+            tuple(float(v) for v in face_box))
+        if ex0 * width < inset_x or ey0 * height < inset_y \
+                or ex1 * width > width - inset_x \
+                or ey1 * height > height - inset_y:
+            warnings.append(
+                "hatch_frameの枠が顔範囲にかかっています"
+                "（inset_x / inset_y を小さくする）")
+    text = str(overlay.get("text") or "").strip()
+    sub_text = str(overlay.get("sub_text") or "").strip()
+    text_mask = None
+    shadow_mask = None
+    text_rect = [float(inset_x), float(inset_y),
+                 float(width - inset_x), float(height - inset_y)]
+    line_entries: list[dict[str, Any]] = []
+    chosen_position = None
+    if text:
+        max_text_w = min(width * 0.80, width - 2 * inset_x - 24 * scale)
+        font, text_lines, fits = fit_text_block(
+            text, overlay.get("font", JP_SANS_BOLD), max_text_w,
+            height * 0.22,
+            int(overlay.get("font_size", max(28, round(88 * scale)))),
+            int(overlay.get("min_font_size", max(20, round(40 * scale)))),
+            line_spacing=1.18)
+        if not fits:
+            warnings.append(
+                f"hatch_frameの文字が収まりません: {text!r}")
+        probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        line_h = font.size * 1.18
+        block_w = max(probe.textlength(ln, font=font)
+                      for ln in text_lines)
+        block_h = line_h * len(text_lines)
+        sub_font = None
+        sub_h = 0.0
+        if sub_text:
+            sub_font = _font(
+                overlay.get("sub_font", JP_SANS_BOLD),
+                int(overlay.get("sub_font_size",
+                                max(18, round(44 * scale)))))
+            while probe.textlength(sub_text, font=sub_font) > max_text_w \
+                    and sub_font.size > max(14, round(24 * scale)):
+                sub_font = _font(overlay.get("sub_font", JP_SANS_BOLD),
+                                 sub_font.size - 2)
+            block_w = max(block_w,
+                          probe.textlength(sub_text, font=sub_font))
+            sub_h = sub_font.size * 1.3
+            block_h += sub_h
+        if "x" in overlay or "y" in overlay:
+            box_x = float(overlay.get("x", (width - block_w) / 2))
+            box_y = float(overlay.get("y", height * 0.60 - block_h / 2))
+            chosen_position = "explicit"
+            if face_box is not None and overlaps_face(
+                    (box_x, box_y, box_x + block_w, box_y + block_h),
+                    face_box, size):
+                warnings.append("hatch_frameの文言が顔範囲と重なっています")
+        else:
+            center_ratios = {"lower": 0.60, "upper": 0.24,
+                             "center": 0.47}
+            preferred = str(overlay.get("position", "lower"))
+            order = [preferred] + [p for p in HATCH_FRAME_POSITIONS
+                                   if p != preferred]
+            box_x = box_y = None
+            for candidate in order:
+                try:
+                    bx, by, _rect = caption_safe_placement(
+                        size, block_w, block_h, face_box=face_box,
+                        center_ratio=center_ratios[candidate])
+                except ValueError:
+                    continue
+                box_x, box_y = float(bx), float(by)
+                # caption_safe_placement は目標に近い順に安全ゾーン
+                # 全体を探すので、実際に置けた中心位置で記録する
+                # （下候補が顔回避で上へ逃げたら upper と記録）。
+                center = (box_y + block_h / 2) / height
+                chosen_position = ("lower" if center >= 0.5 else
+                                   "upper" if center <= 0.38
+                                   else "center")
+                break
+            if box_x is None:
+                warnings.append(
+                    "hatch_frameの文言を顔ガードと安全ゾーンの両方に"
+                    "収める位置がないため、文言なしで枠だけ描画します"
+                    f": {text!r}")
+        if box_x is not None:
+            mask = Image.new("L", size, 0)
+            dm = ImageDraw.Draw(mask)
+            for k, ln in enumerate(text_lines):
+                lw = probe.textlength(ln, font=font)
+                ly = box_y + k * line_h
+                dm.text((box_x + (block_w - lw) / 2, ly), ln,
+                        font=font, fill=255)
+                line_entries.append({
+                    "text": ln,
+                    "rect": [box_x + (block_w - lw) / 2, ly,
+                             box_x + (block_w + lw) / 2,
+                             ly + font.size * 1.08]})
+            if sub_text and sub_font is not None:
+                sw = probe.textlength(sub_text, font=sub_font)
+                sy = box_y + line_h * len(text_lines) \
+                    + (sub_h - sub_font.size) / 2
+                dm.text((box_x + (block_w - sw) / 2, sy), sub_text,
+                        font=sub_font, fill=255)
+                line_entries.append({
+                    "text": sub_text,
+                    "rect": [box_x + (block_w - sw) / 2, sy,
+                             box_x + (block_w + sw) / 2,
+                             sy + sub_font.size * 1.08]})
+            text_mask = np.asarray(mask).astype(np.float32) / 255.0
+            if overlay.get("shadow", True):
+                shadow = Image.new("L", size, 0)
+                shadow.paste(mask, (int(round(2 * scale)),
+                                    int(round(3 * scale))))
+                shadow_mask = np.asarray(
+                    shadow.filter(ImageFilter.GaussianBlur(
+                        max(1.0, 3 * scale)))).astype(np.float32) / 255.0
+            rects = [e["rect"] for e in line_entries]
+            text_rect = [min(r[0] for r in rects),
+                         min(r[1] for r in rects),
+                         max(r[2] for r in rects),
+                         max(r[3] for r in rects)]
+    layout = {"type": "hatch_frame", "size": tuple(size),
+              "box": [0.0, 0.0, float(width), float(height)],
+              "frame": [float(inset_x), float(inset_y),
+                        float(width - inset_x), float(height - inset_y)],
+              "text": text_rect, "lines": line_entries,
+              "text_visible": text_mask is not None,
+              "position": chosen_position}
+    bundle = {"layout": layout, "line_mask": line_mask, "edge": edge,
+              "text_mask": text_mask, "shadow_mask": shadow_mask}
+    return bundle, layout
+
+
+def hatch_frame_layer(size: tuple[int, int], overlay: dict[str, Any],
+                      bundle: dict[str, Any], t: float) -> Image.Image:
+    """時刻 t（オーバーレイ内秒）の hatch_frame 透明レイヤー。"""
+    width, height = size
+    accent = parse_color(overlay.get("color"), HATCH_DEFAULT_ACCENT)
+    base = parse_color(overlay.get("base_color"), HATCH_DEFAULT_BASE)
+    period = float(overlay.get("period", HATCH_DEFAULT_PERIOD))
+    flash = bool(overlay.get("flash", True))
+    phase = (t % period) / period if period > 0 else 0.0
+    edge_amount = np.array(
+        [_hatch_edge_accent(phase, e) if flash else 0.0
+         for e in range(4)], dtype=np.float32)
+    a_in = clamp01(t / 0.15)
+    out = np.zeros((height, width, 4), dtype=np.float32)
+    line_mask = bundle["line_mask"]
+    if line_mask.any():
+        amount = np.zeros((height, width), dtype=np.float32)
+        edge = bundle["edge"]
+        for e in range(4):
+            amount[edge == e] = edge_amount[e]
+        accent_mean = float(amount[line_mask].mean())
+        for k in range(3):
+            out[..., k] = np.where(
+                line_mask,
+                base[k] * (1.0 - amount) + accent[k] * amount,
+                out[..., k])
+        line_alpha = (base[3] * (1.0 - amount)
+                      + accent[3] * amount) / 255.0
+        out[..., 3] = np.where(line_mask, line_alpha * 255.0 * a_in,
+                               out[..., 3])
+    else:
+        accent_mean = 0.0
+    if bundle["text_mask"] is not None:
+        # 文言は枠と逆相（枠がベース色のときアクセント色）。
+        text_amount = 1.0 - accent_mean if flash else 1.0
+        text_col = [base[k] * (1.0 - text_amount)
+                    + accent[k] * text_amount for k in range(3)]
+        text_alpha = (base[3] * (1.0 - text_amount)
+                      + accent[3] * text_amount) / 255.0
+        a_text = clamp01(t / 0.1)
+        if bundle["shadow_mask"] is not None:
+            sh = bundle["shadow_mask"] * 0.55 * a_text
+            out[..., 3] = np.maximum(out[..., 3], sh * 255.0)
+            # 影は黒。文字が乗る所は後段で上書きする。
+            shadow_only = sh > (out[..., 3] / 255.0 - 1e-6)
+            for k in range(3):
+                out[..., k] = np.where(shadow_only, 0.0, out[..., k])
+        m = bundle["text_mask"] * text_alpha * a_text
+        for k in range(3):
+            out[..., k] = np.where(m > 0, text_col[k], out[..., k])
+        out[..., 3] = np.maximum(out[..., 3], m * 255.0)
+    return Image.fromarray(
+        np.clip(out, 0, 255).astype(np.uint8), "RGBA")
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -4165,6 +4535,13 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
         if fade_out > 0:
             frame.alpha_composite(_with_alpha(
                 rainbow_lyric_layer(frame.size, overlay, layer, t),
+                fade_out))
+    elif otype == "hatch_frame":
+        # 枠と文言はパッと出て（登場はレイヤー側）、最後だけ薄れる。
+        fade_out = 1 - clamp01((t - (duration - 0.25)) / 0.25)
+        if fade_out > 0:
+            frame.alpha_composite(_with_alpha(
+                hatch_frame_layer(frame.size, overlay, layer, t),
                 fade_out))
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
@@ -4630,6 +5007,47 @@ def card_spin_frame(a: Image.Image, b: Image.Image, p: float,
     return frame
 
 
+def hatch_sweep_frame(a: Image.Image, b: Image.Image, p: float,
+                      transition: dict[str, Any]) -> Image.Image:
+    """hatch_sweep転換: 斜線の帯が左上→右下へなめて切り替える。
+
+    帯（斜線テクスチャ、既定は白・不透明度160/255）が斜めに進み、
+    帯の中央を境に後ろ側が次場面になる（切替は帯の下で起きる）。
+    線の隙間から場面が見える半透明の質感で、不透明なシェブロン帯が
+    右→左へ進む chevron_sweep とは見た目も方向も違う。文字は
+    持たせない（テロップは box_caption 等を併用し、顔ガードは
+    そちらの face_box で効かせる）。
+    """
+    width, height = a.size
+    color = parse_color(transition.get("color"), WHITE)
+    line_alpha = float(transition.get(
+        "line_alpha", HATCH_SWEEP_DEFAULT_LINE_ALPHA)) \
+        * (color[3] / 255.0)
+    band_w = float(transition.get(
+        "band_width", HATCH_SWEEP_DEFAULT_BAND_WIDTH)) * (width + height)
+    scale = width / 720.0
+    line_period = float(transition.get(
+        "line_period", HATCH_DEFAULT_LINE_PERIOD)) * scale
+    line_width = float(transition.get(
+        "line_width", HATCH_DEFAULT_LINE_WIDTH)) * scale
+    yy, xx = np.mgrid[0:height, 0:width]
+    diag = xx + yy  # 左上 0 → 右下 width+height
+    lines = (diag % max(line_period, 1.0)) < line_width
+    # 帯の先端 c が 0→(width+height+band_w) へ進む。切替境界は
+    # 帯の中央 (c - band_w/2) で、境界より左上が次場面。
+    c = ease_in_out(clamp01(p)) * ((width + height) + band_w)
+    band = (diag >= c - band_w) & (diag <= c)
+    a_arr = np.asarray(a.convert("RGB"), dtype=np.float32)
+    b_arr = np.asarray(b.convert("RGB"), dtype=np.float32)
+    out = np.where((diag < c - band_w / 2)[..., None], b_arr, a_arr)
+    mask = lines & band
+    if mask.any() and line_alpha > 0:
+        solid = np.array(color[:3], dtype=np.float32)
+        out[mask] = out[mask] * (1.0 - line_alpha) + solid * line_alpha
+    return Image.fromarray(
+        np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4647,6 +5065,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return color_wash_frame(a, b, p, transition)
     if ttype in CARD_SPIN_TYPES:
         return card_spin_frame(a, b, p, transition)
+    if ttype == "hatch_sweep":
+        return hatch_sweep_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
@@ -4738,6 +5158,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "rainbow_lyric":
                 layer, layout = rainbow_lyric_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "hatch_frame":
+                layer, layout = hatch_frame_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

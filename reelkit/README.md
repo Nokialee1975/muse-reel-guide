@@ -171,6 +171,49 @@ production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
 （転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
 作例は `examples/recipe_spin_stack_frames.json`。
 
+斜線（ハッチ）の枠と帯の正式型は production オーバーレイ
+`hatch_frame` とレシピの転換 `hatch_sweep`（2026-12-22 追加）。
+元ネタは Boosted "Sunnies" の斜線枠・斜線ワイプで、単体関数
+`hatch_frame` / `hatch_sweep` の実測値（周期1.0秒、黄 `#fdd610`、
+線間隔39・線幅11（720換算px）、枠の内側 x63/720・y71/1280）を
+既定にしている。
+
+`hatch_frame` は画面端の斜線矩形枠が白↔黄で点滅する
+オーバーレイ。文言は任意で、枠と逆相（枠が白いとき黄、枠が
+黄色いとき白）になる。文言の配置は `position`（`lower` 既定 /
+`upper` / `center`）を優先し、`face_box` を渡すと顔ガードと
+安全ゾーンの両方に収まる位置を探す。収まらなければ文言なしで
+枠だけ描き、警告する。枠自体は画面端なので通常は顔に被らない。
+
+```json
+{"type": "image", "source": "photo1.jpg", "duration": 3.4,
+ "overlays": [{"type": "hatch_frame", "text": "新作、きたよ",
+               "start": 0.2, "duration": 3.0, "period": 1.0,
+               "face_box": [0.3, 0.2, 0.7, 0.45]}],
+ "transition": {"type": "hatch_sweep"}}
+```
+
+- `period` 省略時1.0秒、`flash: false` で枠は白・文言は黄で固定。
+  `color`（アクセント色）/ `base_color`、`inset_x` / `inset_y`
+  （画面に対する比率）、`line_period` / `line_width`（720換算px）
+  で調整可。`sub_text` で小さい副文言を下に付けられる。
+- フォント既定は Zen Maru Gothic Black（`font` で6択から変更可）。
+
+`hatch_sweep` は斜線の帯が左上→右下へなめ、帯の中央を境に
+次場面へ切り替える転換。帯の線は白半透明（既定 不透明度
+160/255）で、隙間から場面が見える。不透明なシェブロン帯が
+右→左へ進む `chevron_sweep` とは質感も方向も違う。文字は
+持たないので、テロップは `box_caption` 等を併用し、顔ガードは
+そちらの `face_box` で効かせる。
+
+- `duration` 省略時1.2秒、`line_alpha` 省略時160/255、
+  `band_width`（幅+高さに対する比率）省略時0.6、`color` で
+  線の色を変更可。単体関数の帯は全面カバー用に広い（1.3倍）が、
+  転換では切替境界を見せるため絞っている。
+- 転換whooshを有効にすると、柔らかい小さめの音が帯の中央に付き、
+  左上→右下の縦成分ぶん下降グライド（-4半音）が記録される。
+- 作例は `examples/recipe_hatch.json`。
+
 `end_card` の使い方:
 
 ```python

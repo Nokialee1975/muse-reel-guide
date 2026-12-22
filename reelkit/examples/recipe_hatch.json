@@ -1,0 +1,83 @@
+{
+ "name": "hatch_frame / hatch_sweep正式型の作例（素材不要、solidのみ。実制作では写真/動画セグメントに差し替え、face_boxで顔を避ける）",
+ "output": {
+  "fps": 30,
+  "height": 1280,
+  "width": 720
+ },
+ "segments": [
+  {
+   "color": [
+    38,
+    52,
+    92
+   ],
+   "duration": 3.4,
+   "overlays": [
+    {
+     "duration": 3.0,
+     "face_box": [
+      0.3,
+      0.2,
+      0.7,
+      0.45
+     ],
+     "period": 1.0,
+     "start": 0.2,
+     "text": "新作、きたよ",
+     "type": "hatch_frame"
+    }
+   ],
+   "transition": {
+    "type": "hatch_sweep"
+   },
+   "type": "solid"
+  },
+  {
+   "color": [
+    24,
+    68,
+    64
+   ],
+   "duration": 3.4,
+   "overlays": [
+    {
+     "duration": 3.0,
+     "face_box": [
+      0.3,
+      0.2,
+      0.7,
+      0.45
+     ],
+     "flash": false,
+     "start": 0.2,
+     "sub_text": "全部AI",
+     "text": "斜線の枠",
+     "type": "hatch_frame"
+    },
+    {
+     "duration": 1.5,
+     "start": 1.6,
+     "text": "全部AIです。",
+     "type": "box_caption"
+    }
+   ],
+   "transition": {
+    "color": "#fdd610",
+    "line_alpha": 0.5,
+    "type": "hatch_sweep"
+   },
+   "type": "solid"
+  },
+  {
+   "duration": 3.0,
+   "handle": "@nokia_lee_",
+   "subtitle": "ちなみに、全部AIです。",
+   "title": "Nokia Lee",
+   "type": "end_card"
+  }
+ ],
+ "transition_sfx": {
+  "kind": "whoosh"
+ }
+}
