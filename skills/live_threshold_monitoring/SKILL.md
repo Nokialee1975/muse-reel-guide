@@ -61,6 +61,9 @@
 
 - Leave the watch armed for no level after it has stopped.
 
+- Use a silence for planned work, and inhibition for cause-and-symptom: a silence is a human- or script-created mute with label matchers, an author, a comment, and a mandatory expiry (pending before its start, active during, expired after); inhibition is a standing rule that mutes symptom alerts while a source alert fires. Do not stretch a silence to cover a recurring quiet period or an open-ended outage: recurring windows belong in a named mute time interval on the route, and a silence with a distant expiry becomes a blind spot nobody remembers creating.
+- Keep silence matchers as narrow as the work (alert name plus symbol/instance, not severity alone), record who created it and why, and list active silences in every summary while they run: a silenced alert still evaluates, stays firing, and notifies again at expiry if the condition holds, so silence is never reported as recovery. A silenced source alert can still inhibit its targets, so silencing the cause also hides the symptoms; check both layers before declaring a window quiet. When a script creates a silence for a deploy or a batch, it expires the silence on exit (including on failure) and keeps the duration as a backstop in case the script is killed. Example: maintenance on one feed gets `alert=level_crossed, symbol=USDJPY` for 2 hours with author and comment; EURUSD keeps alerting, and a still-crossed USDJPY level re-notifies when the silence expires.
+
 ## Available connectors
 
 - Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.

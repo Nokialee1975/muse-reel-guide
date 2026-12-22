@@ -70,6 +70,9 @@
 
 - End with a per account summary that names the account, the category, the moved count, and the remaining count.
 
+- Aggregate candidates by sender domain to find the big sources, but never act on a domain blind: show the per-address breakdown inside the domain first (counts, newest date, a sample subject per address), because one domain mixes bulk mail with mail the user deals with directly (`from:@bank.example` catches statements as well as offers). If any address in the domain looks protected (starred, user-labeled, recently replied to, or named by the user), narrow the cleanup to the named bulk addresses instead of the whole domain, and say which addresses were carved out.
+- Never propose a domain-wide cleanup for shared mailbox domains (gmail.com and similar public providers) or for a domain whose senders are mostly distinct people; aggregate those by full address only. Rank domains by message count and by thread count separately, and propose protection rules from the sample (exclude starred / user-labeled / last-N-days) with the excluded count shown, so the user approves the carve-outs, not just the total. Example: `shop.example` totals 2,300 messages, but 40 are `receipts@shop.example` with user labels, so the proposal is `from:(deals@shop.example OR news@shop.example) -is:starred -has:userlabels`, not `from:@shop.example`.
+
 ## Available connectors
 
 - [Gmail](/opt/hatch/connectors/gmail/CONNECTOR.md) for searching, counting, and moving mail in a connected account.
