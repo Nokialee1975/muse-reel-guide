@@ -53,6 +53,8 @@
   <p class="lead">Muse に写真と指示文を渡すだけで作るインスタリール。ないけどありそうな季節の1本を、全部 Muse で。</p>
   <a class="appbtn" href="https://muse.ai" target="_blank" rel="noopener">Muse を開く</a>
   <div class="steps"><span>指示文を作る</span><i>→</i><span>Muse に貼る</span><i>→</i><span>完成</span></div>
+  <div class="tabs"><button id="tab-btn-guide" class="on" type="button">ガイド</button><button id="tab-btn-demo" type="button">reelkitデモ</button></div>
+  <div id="tab-guide">
 
   <section>
     <h2>① 指示文を作る</h2>
@@ -85,6 +87,12 @@
     </div>
     <p class="note">チェックを入れると、指示文の最後に reelkit での編集手順が追加されます。外すと従来通りの指示文になります。</p>
     <div class="field"><label>シーンの型（任意）</label><select id="scene-type"><option value="">なし（従来通り）</option><option value="pov">POV振り向き型</option><option value="closeup">近接微動作型</option><option value="selfie">自撮り往復型</option><option value="outfit">衣装チェンジ遷移型</option><option value="handbeat">手振りビート同期型</option><option value="storyboard">絵コンテ5ショット分割型</option><option value="retro">年代小物1点型</option><option value="emotion">感情締め型</option></select></div>
+    <div class="field"><label>音</label></div>
+    <div class="gender">
+      <button id="snd-real" class="on" type="button">実音のみ</button>
+      <button id="snd-narr" type="button">ナレーションあり</button>
+    </div>
+    <p class="note">実音のみは足音や環境音だけ。ナレーションありは、台本を作って声を入れ、シーンの長さを発話に合わせます。どちらも音楽（BGM）は付けません。</p>
     <p class="note">型を選ぶと、指示文にその型のシーンテンプレート（秒割り・視線・髪の動き・手持ち感）が追加されます。</p>
     <p class="conv" id="sel-line"></p>
     <button class="btn" id="make" type="button">指示文を作成</button>
@@ -141,6 +149,91 @@
   </section>
 
   <footer>注意：本人または権利を持つ以外の画像は使用しないでください。生成画像は肖像権・著作権に配慮し、第三者の写真を無断でアップロードしないでください。</footer>
+  </div>
+<div id="tab-demo" style="display:none">
+  <section>
+    <h2>reelkit デモ</h2>
+    <p>編集ツール reelkit の効果を、ページ内のアニメーションで再現した見本です。実際の書き出しとは少し見た目が違いますが、動きの感じは同じです。</p>
+  </section>
+  <div class="demo-grid">
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-hook">まだ知らない<br>私に、会いに来て。</div></div><div class="demo-meta"><b>hook_title</b><span>冒頭フック。1フレーム目から文字、パンチズームで寄って止まる</span></div></div>
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-lines"><span style="animation-delay:0s">考える。</span><span style="animation-delay:.25s">作る。</span><span class="acc" style="animation-delay:.5s">届ける。</span></div></div><div class="demo-meta"><b>bounce_lines</b><span>大きな文字が1行ずつ弾んで登場、最終行はアクセント色</span></div></div>
+    <div class="demo-card"><div class="stage st-navy"><div class="d-mask"><span>静かな夜が、</span><span style="animation-delay:.3s">好きなの。</span></div></div><div class="demo-meta"><b>mask_rise_lines</b><span>行がマスクの下からせり上がる、上品な登場</span></div></div>
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-track">Nokia Lee</div><div class="d-track-sub">ちなみに、全部AIです。</div></div><div class="demo-meta"><b>tracking_in</b><span>字間が広い状態から締まって収まるタイトル</span></div></div>
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-count"><span class="d-count-num">0</span><span class="d-count-suffix">セル</span></div><div class="d-count-label">顔マスター</div></div><div class="demo-meta"><b>count_up</b><span>数字が数え上がって止まる。数字は大きく、説明は小さく</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-caption">今日も生成、頑張ります</div></div><div class="demo-meta"><b>box_caption</b><span>白い箱の字幕。安全ゾーン内・顔を避けて配置</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-kw">顔マスターは<em>218セル</em>まで育ちました</div></div><div class="demo-meta"><b>keyword_caption</b><span>発話に合わせて言葉を追い、キーワードだけ強調</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-chev"></div><div class="d-chev-txt">次のシーンへ</div></div><div class="demo-meta"><b>chevron_wipe</b><span>シェブロンの帯で切り替える転換。矢印は進行方向</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-panel"></div><div class="d-panel-txt">スライドパネル</div></div><div class="demo-meta"><b>slide_panel</b><span>パネルが入って抜ける、柔らかい転換</span></div></div>
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-anno">大事なのは<svg viewBox="0 0 120 44"><ellipse cx="60" cy="22" rx="56" ry="18"/></svg><span>ここ</span>です</div></div><div class="demo-meta"><b>annotation</b><span>注釈マークが手書き風に描かれて要点を指す</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-lower"><b>ノキア・リー</b><span>AIキャラクター</span></div></div><div class="demo-meta"><b>lower_third</b><span>名前・肩書きの札。左から入って静止して読ませる</span></div></div>
+    <div class="demo-card"><div class="stage st-navy"><div class="d-progress"><i class="done"></i><i class="now"></i><i></i></div><div class="d-chapter">2 / 3　顔を直す</div></div><div class="demo-meta"><b>progress_segments</b><span>章ごとの進捗バーと章タイトル札</span></div></div>
+    <div class="demo-card"><div class="stage st-photo"><div class="d-cta">FOLLOW<br>@your_name</div></div><div class="demo-meta"><b>cta_rise</b><span>最後の5秒、CTAバッジが下から上がってくる</span></div></div>
+    <div class="demo-card"><div class="stage st-kinari"><div class="d-logo">Nokia Lee</div><div class="d-logo-sub">まだ知らない私に、会いに来て。</div><div class="d-orbit"><i></i></div></div><div class="demo-meta"><b>loop_end_card</b><span>ロゴは静止、周りの図形だけ周期運動するエンドページ</span></div></div>
+  </div>
+  <p class="note">効果の速さは場面ごとに意味を持たせます。速く切り替えた方が格好いい所は速く、余韻の所はゆっくり。文字はあざといぐらい大きく、安全ゾーン（上14%・下35%・左右6%）の中に置きます。</p>
+</div>
+<style>
+  .tabs { display: flex; gap: 8px; margin: 14px 0 2px; }
+  .tabs button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #e3ddd2; background: #fff; font-size: 15px; font-weight: 700; cursor: pointer; color: #26221d; }
+  .tabs button.on { background: #26221d; color: #fff; border-color: #26221d; }
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .demo-card { background: #fff; border: 1px solid #e3ddd2; border-radius: 14px; overflow: hidden; }
+  .demo-meta { padding: 8px 10px; }
+  .demo-meta b { display: block; font-size: 13px; }
+  .demo-meta span { font-size: 12px; color: #8a8172; line-height: 1.5; }
+  .stage { position: relative; aspect-ratio: 9/16; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; }
+  .st-kinari { background: #f6f1e7; color: #1d2a4a; }
+  .st-navy { background: #1d2a4a; color: #f6f1e7; }
+  .st-photo { background: linear-gradient(160deg, #b8c9d9 0%, #e8d9c4 55%, #d9a08a 100%); color: #26221d; }
+  .d-hook { font-size: 24px; font-weight: 900; line-height: 1.35; animation: dHook 3.2s ease-in-out infinite; }
+  @keyframes dHook { 0% { transform: scale(.82) translateY(10px); opacity: 0; } 12% { opacity: 1; } 22% { transform: scale(1.06); } 30%, 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+  .d-lines span { display: block; font-size: 30px; font-weight: 900; line-height: 1.4; animation: dBounce 3.2s ease-in-out infinite; }
+  .d-lines .acc { color: #e8762d; }
+  @keyframes dBounce { 0% { transform: translateY(26px); opacity: 0; } 14% { transform: translateY(-6px); opacity: 1; } 22% { transform: translateY(2px); } 28%, 84% { transform: translateY(0); opacity: 1; } 100% { opacity: 0; } }
+  .d-mask span { display: block; font-size: 24px; font-weight: 800; line-height: 1.5; animation: dMask 3.6s ease-in-out infinite; }
+  @keyframes dMask { 0% { transform: translateY(34px); opacity: 0; filter: blur(6px); } 24%, 84% { transform: translateY(0); opacity: 1; filter: blur(0); } 100% { opacity: 0; } }
+  .d-track { font-size: 30px; font-weight: 900; animation: dTrack 3.6s ease-in-out infinite; white-space: nowrap; }
+  .d-track-sub { font-size: 13px; margin-top: 8px; animation: dFade 3.6s ease-in-out infinite; }
+  @keyframes dTrack { 0% { letter-spacing: .55em; opacity: 0; } 26%, 84% { letter-spacing: .04em; opacity: 1; } 100% { opacity: 0; } }
+  @keyframes dFade { 0%, 30% { opacity: 0; } 44%, 84% { opacity: 1; } 100% { opacity: 0; } }
+  .d-count { font-weight: 900; }
+  .d-count-num { font-size: 52px; color: #e8762d; }
+  .d-count-suffix { font-size: 20px; margin-left: 2px; }
+  .d-count-label { font-size: 14px; font-weight: 700; }
+  .d-caption { position: absolute; left: 8%; right: 8%; bottom: 16%; background: rgba(255,255,255,.94); border-radius: 10px; padding: 8px 10px; font-size: 17px; font-weight: 800; animation: dCap 3.2s ease-in-out infinite; }
+  @keyframes dCap { 0% { transform: translateY(30px); opacity: 0; } 16%, 84% { transform: translateY(0); opacity: 1; } 100% { opacity: 0; } }
+  .d-kw { position: absolute; left: 8%; right: 8%; bottom: 16%; background: rgba(38,34,29,.82); color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 16px; font-weight: 700; line-height: 1.5; }
+  .d-kw em { font-style: normal; color: #ffb35c; font-size: 21px; border-bottom: 3px solid #ffb35c; animation: dKw 2.4s ease-in-out infinite; display: inline-block; }
+  @keyframes dKw { 0%, 30% { transform: scale(1); } 42% { transform: scale(1.14); } 56%, 100% { transform: scale(1); } }
+  .d-chev { position: absolute; top: 0; bottom: 0; width: 130%; left: -130%; background: repeating-linear-gradient(115deg, #e8762d 0 34px, #1d2a4a 34px 68px); animation: dChev 3.2s ease-in-out infinite; }
+  .d-chev-txt, .d-panel-txt { position: relative; font-size: 19px; font-weight: 900; background: rgba(255,255,255,.9); padding: 6px 12px; border-radius: 8px; }
+  @keyframes dChev { 0% { left: -130%; } 38%, 58% { left: -15%; } 100% { left: 100%; } }
+  .d-panel { position: absolute; top: 0; bottom: 0; width: 100%; left: -100%; background: #1d2a4a; animation: dPanel 3.2s ease-in-out infinite; }
+  @keyframes dPanel { 0% { left: -100%; } 36%, 60% { left: 0; } 100% { left: 100%; } }
+  .d-anno { position: relative; font-size: 21px; font-weight: 800; }
+  .d-anno span { position: relative; padding: 0 4px; }
+  .d-anno svg { position: absolute; left: 50%; top: 50%; width: 74px; height: 34px; transform: translate(-50%,-50%) rotate(-4deg); overflow: visible; }
+  .d-anno ellipse { fill: none; stroke: #e8762d; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: dDraw 3.2s ease-in-out infinite; }
+  @keyframes dDraw { 0%, 18% { stroke-dashoffset: 300; } 44%, 84% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  .d-lower { position: absolute; left: 0; bottom: 18%; background: rgba(255,255,255,.94); border-left: 6px solid #e8762d; padding: 7px 14px 7px 10px; text-align: left; animation: dLower 3.6s ease-in-out infinite; }
+  .d-lower b { display: block; font-size: 17px; }
+  .d-lower span { font-size: 12px; color: #8a8172; }
+  @keyframes dLower { 0% { transform: translateX(-110%); } 18%, 84% { transform: translateX(0); } 100% { transform: translateX(-110%); } }
+  .d-progress { position: absolute; top: 15%; left: 8%; right: 8%; display: flex; gap: 5px; }
+  .d-progress i { flex: 1; height: 5px; border-radius: 3px; background: rgba(246,241,231,.3); overflow: hidden; position: relative; }
+  .d-progress i.done { background: #e8762d; }
+  .d-progress i.now::after { content: ""; position: absolute; inset: 0; background: #e8762d; transform-origin: left; animation: dProg 3.6s linear infinite; }
+  @keyframes dProg { 0% { transform: scaleX(0); } 84%, 100% { transform: scaleX(1); } }
+  .d-chapter { font-size: 21px; font-weight: 900; animation: dFade 3.6s ease-in-out infinite; }
+  .d-cta { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); background: rgba(38,34,29,.92); color: #fff; font-weight: 900; font-size: 18px; line-height: 1.45; padding: 10px 20px; border-radius: 14px; animation: dCta 3.6s ease-in-out infinite; white-space: nowrap; }
+  @keyframes dCta { 0% { transform: translate(-50%, 90px); opacity: 0; } 20%, 86% { transform: translate(-50%, 0); opacity: 1; } 100% { opacity: 0; } }
+  .d-logo { font-size: 29px; font-weight: 900; }
+  .d-logo-sub { font-size: 13px; margin-top: 8px; }
+  .d-orbit { position: absolute; width: 150px; height: 150px; border: 2px dashed rgba(232,118,45,.45); border-radius: 50%; animation: dSpin 7s linear infinite; }
+  .d-orbit i { position: absolute; top: -6px; left: 50%; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #e8762d; }
+  @keyframes dSpin { to { transform: rotate(360deg); } }
+</style>
 </div>
 
 <script>
@@ -159,6 +252,7 @@ const THEMES = [
   { id:"12-rooftop", name:"屋上", outfit:"キャミソール＋カーディガン", item1:"屋上のフェンス", item2:"青空", cap:"屋上の風が一番涼しい", sName:"夕方の屋上", sOutfit:"コート＋マフラー", sItem1:"ホットドリンクの缶", sItem2:"冬の夕景", sCap:"日没の早い屋上で、温かい缶を両手に" },
 ];
 let gender = "female", selected = 0, capTag = true;
+let soundMode = "real";
 const TEMPLATES = [
   "[顔]、髪型は[髪型]、[衣装]、[アイテム1]、港の屋台 店名[店名]、背景ぼかし、ピント顔、[アイテム2]を持っている、昭和レトロフィルム、縦長9:16、フォトリアル、8k、[角度]",
   "[顔]、元の髪型維持、[衣装]、フォトリアル、夏の記憶っぽい、自然光、逆光、少し白飛び、フィルムグレイン、夕立後の照り返し - 濡れたアスファルトに空が映る、ガラスや水面の反射・映り込みを活かす、映り込みに洋服店[店名]、[角度]、背景ぼかし、ピント顔、縦長9:16",
@@ -259,7 +353,7 @@ ${charaBlock}
 テーマ：${c.base}${seasonBox.checked ? "（今の季節に合わせて置換：" + c.name + "）" : ""}
 店名：${$("f-shop").value}／衣装：${$("f-outfit").value}／髪型：${$("f-hair").value}
 象徴アイテム：${$("f-item1").value}、${$("f-item2").value}
-${acct ? "アカウント名：" + acct + "\n" : ""}手順：顔は写真のまま全シーンで統一してください。ポーズや画角の違う画像を10枚作り、動画にする3枚はあなたが自動で選んでください（私に選ばせないでください）。並びは、シーン1→シーン2→スライドショー（残り7枚）→シーン3（締め）→CTAの順です。動画の3シーンは、ズームやパンだけで動かすのではなく、人物が実際に動く動画にしてください（歩く・振り向く・微笑む・アイテムを使う動作など、シーンに合う動き。まばたきや髪・服の揺れ、湯気や水面の反射など環境の動きも入れる）。動画シーンの長さは各約1.5秒、締めのシーン3は約2秒にしてください。スライドショーは1枚の長さを揃えず0.3〜0.8秒くらいで揺らし、切り替えのタイミングでシャッター音を付けてください。音楽（BGM）は付けないでください。その代わり、シーンに合う実音を入れてください（歩く足音、服の擦れる音、カップを置く音、水や雨の音、風の音など、その場面で実際に鳴る音）。縦型9:16で編集し、最後に、アカウント名を使った「FOLLOW @アカウント名」のCTA画像を自動で作り、締めのシーンを背景に重ねて5秒付けて完成させてください（アカウント名が空のときは、名前なしのFOLLOW表示にしてください）。CTAは顔に重ねず、バッジを小さくして下部に置くなど、顔の邪魔をしない配置にしてください。
+${acct ? "アカウント名：" + acct + "\n" : ""}手順：顔は写真のまま全シーンで統一してください。ポーズや画角の違う画像を10枚作り、動画にする3枚はあなたが自動で選んでください（私に選ばせないでください）。並びは、シーン1→シーン2→スライドショー（残り7枚）→シーン3（締め）→CTAの順です。動画の3シーンは、ズームやパンだけで動かすのではなく、人物が実際に動く動画にしてください（歩く・振り向く・微笑む・アイテムを使う動作など、シーンに合う動き。まばたきや髪・服の揺れ、湯気や水面の反射など環境の動きも入れる）。動画シーンの長さは各約1.5秒、締めのシーン3は約2秒にしてください。スライドショーは1枚の長さを揃えず0.3〜0.8秒くらいで揺らし、切り替えのタイミングでシャッター音を付けてください。${soundMode === "narr" ? "音楽（BGM）は付けないでください。代わりにナレーションを入れてください（下のナレーション手順）。実音はナレーションの下に小さく残してください。" : "音楽（BGM）は付けないでください。その代わり、シーンに合う実音を入れてください（歩く足音、服の擦れる音、カップを置く音、水や雨の音、風の音など、その場面で実際に鳴る音）。"}縦型9:16で編集し、最後に、アカウント名を使った「FOLLOW @アカウント名」のCTA画像を自動で作り、締めのシーンを背景に重ねて5秒付けて完成させてください（アカウント名が空のときは、名前なしのFOLLOW表示にしてください）。CTAは顔に重ねず、バッジを小さくして下部に置くなど、顔の邪魔をしない配置にしてください。
 画像生成プロンプト：
 ${preset}
 アングル（この中から、寄っていく流れになるように選んで使う）：
@@ -273,14 +367,20 @@ ${angleList}
 ・動画シーンは各約1.5秒、締めのシーンは約2秒。全体は15秒前後に収める
 ・締めは一番寄った笑顔のシーンを背景に、「FOLLOW @アカウント名」のCTAを重ねて5秒見せる（CTAは顔に重ねず、下部に小さく置く）
 ・動きは被写体が主役：シーンごとに動作を決め（歩く・振り向く・手に取る・飲む仕草など）、環境の動き（湯気・反射・揺れる小物）も重ねる。カメラの寄りは補助で、ズームだけに頼らない
-・音は音楽なし。足音や環境音など、その場面で実際に鳴る音だけを入れる${$("use-reelkit").checked ? `
+${soundMode === "narr" ? "・音は音楽なし。ナレーションが主役で、実音は下に小さく残す" : "・音は音楽なし。足音や環境音など、その場面で実際に鳴る音だけを入れる"}${$("use-reelkit").checked ? `
 編集（reelkit）：
-・編集には reelkit を使ってください。https://github.com/Nokialee1975/muse-reel-guide を取得し、reelkit/SKILL.md と docs/reelkit.md を読んでから作業してください。
-・生成した動画シーンとスライドショー画像を reelkit/assets/ に置き、reelkit/examples/recipe.json をコピーして自分の文言・尺に書き換え、python3 -m reelkit.production で書き出してください。コンタクトシートとレポートの警告を必ず確認してください。
-・並びと尺は上の手順通り（シーン1→シーン2→スライドショー→シーン3→CTA 5秒、全体15秒前後）。スライドショーの切り替えは reelkit の転換（chevron_wipe / slide_panel / chevron_sweep）を使い、矢印の向きは進行方向に合わせ、シェブロンは両端まで不透明なデザインを使ってください。
-・テロップは reelkit の slide_in_title（冒頭のタイトル）と box_caption（短い字幕）を使い、顔に重ねないでください。
+・編集には reelkit を使ってください。https://github.com/Nokialee1975/muse-reel-guide を取得し、reelkit/SKILL.md を最初に読んで、その原則を適用してください。
+・セットアップ：リポジトリを取得して reelkit フォルダに入り、Pillow と numpy を入れ、assets/fonts/fetch_fonts.py で日本語フォント6書体を取得し、テスト（python3 -m unittest discover -s tests）が全部通ることを確認してください。
+・生成した動画シーンとスライドショー画像を reelkit/assets/ に置き、reelkit/examples/recipe.json をコピーして自分の文言・尺に書き換えてください。書き出す前に python3 -m reelkit.production レシピ.json --check で点検し、警告を直してから書き出してください。書き出し後はコンタクトシートとレポートの警告を必ず確認し、完成フレームを自分の目で見てから渡してください。
+・並びと尺は上の手順通り（シーン1→シーン2→スライドショー→シーン3→CTA 5秒、全体15秒前後）。転換の重なり分は尺計算に必ず入れてください（重なった分だけ映像は縮みます）。スライドショーの切り替えは reelkit の転換（chevron_wipe / slide_panel / chevron_sweep）を使い、矢印の向きは進行方向に合わせ、シェブロンは両端まで不透明なデザインを使ってください。転換や効果の速さは一律にせず、場面ごとに意味を持たせてください（速く切り替えた方が格好いい所は速く、余韻の所はゆっくり）。
+・冒頭は最初のフレームから文字と動きで引いてください（hook_title や slide_in_title）。テロップはあざといぐらい大きく、box_caption の安全ゾーン配置（上14%・下35%・左右6%を空ける）を既定にし、face_box を渡して顔を避けてください。安全域と顔回避が両立しない場合は安全域を優先してください。フォントはデフォルト（1番 Zen Maru Gothic Black）で、変える場合はレシピの "font" に番号かキー名で指定してください。
 ・CTAは reelkit の cta_rise で、締めのシーンを背景に5秒、暗転を1回挟んでください。CTAバッジ画像はアカウント名で生成し、黒髪と明るい服の両方にかかる場合は blend: "auto"、不透明度は92%にしてください。
-・音は音楽なし・実音のみのままです。reelkit の音楽機能は使わず、元の動画の実音とシャッター音を残してください。` : ""}${$("scene-type").value ? `
+${soundMode === "narr" ? "・音は音楽なし。reelkit の音楽機能は使わず、ナレーションを主役にして、元の動画の実音とシャッター音は下に小さく残してください。無音の区間も、音声トラック自体は消さず明示的な無音にしてください。" : "・音は音楽なし・実音のみのままです。reelkit の音楽機能は使わず、元の動画の実音とシャッター音を残してください。無音の区間も、音声トラック自体は消さず明示的な無音にしてください。"}` : ""}${soundMode === "narr" ? `
+ナレーション：
+・台本はシーン1・シーン2・スライドショー・シーン3に対応する4文前後で、1シーン1文にしてください。テーマと季節に合う、短くて言い切りの文にしてください。
+・先にナレーションを作ってください。文ごとに音声生成して発話秒数を測り、シーン尺は発話＋前0.2秒・後0.35秒に合わせてください（reelkit を使う場合は reelkit/narration.py の apply で割り当ててください）。動画をスロー／早回しして尺を合わせないでください。全体は15〜20秒前後でよいです。
+・テロップはナレーションと同じ文言を出し、キーワード1〜2語だけ色・大きさ・下線で強調してください。
+・転換の重なり分は尺計算に入れ、文末が次の文に重なって切れないことを完成後に確認してください。` : ""}${$("scene-type").value ? `
 シーンの型：
 ・${SCENE_TYPES[$("scene-type").value]}
 ・${SCENE_COMMON}` : ""}`;
@@ -298,13 +398,29 @@ $("g-f").addEventListener("click", e => { gender = "female"; e.target.classList.
 $("g-m").addEventListener("click", e => { gender = "male"; e.target.classList.add("on"); $("g-f").classList.remove("on"); renderGrid(); });
 $("cap-on").addEventListener("click", e => { capTag = true; e.target.classList.add("on"); $("cap-off").classList.remove("on"); renderCaption(); });
 $("cap-off").addEventListener("click", e => { capTag = false; e.target.classList.add("on"); $("cap-on").classList.remove("on"); renderCaption(); });
+$("snd-real").addEventListener("click", e => { soundMode = "real"; e.target.classList.add("on"); $("snd-narr").classList.remove("on"); });
+$("snd-narr").addEventListener("click", e => { soundMode = "narr"; e.target.classList.add("on"); $("snd-real").classList.remove("on"); });
+$("tab-btn-guide").addEventListener("click", e => { $("tab-guide").style.display = ""; $("tab-demo").style.display = "none"; e.target.classList.add("on"); $("tab-btn-demo").classList.remove("on"); });
+$("tab-btn-demo").addEventListener("click", e => { $("tab-guide").style.display = "none"; $("tab-demo").style.display = ""; e.target.classList.add("on"); $("tab-btn-guide").classList.remove("on"); });
+(function countUp() {
+  const el = document.querySelector(".d-count-num");
+  if (!el) return;
+  const t0 = performance.now() % 3600;
+  function tick(now) {
+    const t = ((now - t0) % 3600) / 3600;
+    const k = Math.min(1, Math.max(0, (t - 0.06) / 0.5));
+    el.textContent = Math.round(218 * (1 - Math.pow(1 - k, 3)));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
 // 入力の自動保存（この端末のブラウザに保存）
 const SAVE_KEY = "muse-reel-guide-v1";
 const SAVE_FIELDS = ["f-account", "f-chara", "f-shop", "f-outfit", "f-hair", "f-item1", "f-item2"];
 function saveState() {
   try {
     const st = { gender, selected, capTag, season: seasonBox.checked,
-      useReelkit: $("use-reelkit").checked, sceneType: $("scene-type").value };
+      useReelkit: $("use-reelkit").checked, sceneType: $("scene-type").value, soundMode };
     SAVE_FIELDS.forEach(id => st[id] = $(id).value);
     localStorage.setItem(SAVE_KEY, JSON.stringify(st));
   } catch (e) {}
@@ -319,6 +435,9 @@ function restoreState() {
   if (typeof st.season === "boolean") seasonBox.checked = st.season;
   if (typeof st.useReelkit === "boolean") $("use-reelkit").checked = st.useReelkit;
   if (typeof st.sceneType === "string") $("scene-type").value = st.sceneType;
+  if (st.soundMode === "narr" || st.soundMode === "real") soundMode = st.soundMode;
+  $("snd-real").classList.toggle("on", soundMode === "real");
+  $("snd-narr").classList.toggle("on", soundMode === "narr");
   $("g-f").classList.toggle("on", gender === "female");
   $("g-m").classList.toggle("on", gender === "male");
   $("cap-on").classList.toggle("on", capTag);
