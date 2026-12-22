@@ -1,110 +1,214 @@
-# Media Generation Plan and Verify (Image Side)
+# Plan and verify media generation
 
-## Plan before generating
+## Present the plan first
 
-- Write the generation plan first and get it confirmed before making images: subject, composition, aspect ratio, count, and where the result will be used.
+- Present a written plan before generating any image or video.
 
-- List the invariants that must not change, such as face identity, hairstyle, outfit, and background country or season. Turn that list into both prompt wording and the review checklist.
+- List the stage structure, the generation count for each stage, and the total generation count.
 
-- Choose reference images deliberately. Prefer a small set of consistent references (front, angle, profile) over many varied ones, and state what each reference is for (face only, outfit only, composition only).
+- State what stays fixed across cuts, including framing, subject size, garment size, garment colour, garment shape, and camera position.
 
-- Downscale large references before generation (long edge about 1024px, 640px if uploads keep failing) and record the exact references, prompt, and settings used for every output.
+- State who moves what in each cut, including whether the subject touches the garment at all.
 
-### Plan template (one sheet per batch, fill before generating)
+## Analyze the reference before you plan
 
-Copy this and fill every field; an empty field is a question to resolve, not a default to assume silently.
+- Watch the reference video body end to end before you write the plan.
 
-```text
-Purpose / destination slot:        (where used, display size, crop that will be applied)
-Subject (one plain sentence):
-Composition:                       (framing, subject position/size in frame, negative space, what is cropped out)
-Format:                            (aspect ratio, count, file type/size limits)
-FIXED blocks (same wording, same order, every item):
-  Style / Light (named source) / Camera / Palette / Texture:
-CHANGING per item:                 (the one named variable that differs item to item)
-Invariants — MUST (gate):          (falsifiable statements, e.g. "exactly 1 person", "scarf is blue", "no text anywhere")
-Invariants — SHOULD (graded):      (mood, detail level, variety across the batch)
-Avoid:                             (what must never appear)
-Text policy:                       (no text / exact text added later in a design tool / placeholder only)
-References (role per file):
-  - <file> controls: face only | outfit only | composition only | colour only
-  - <file> must NOT transfer:      (e.g. its background, its hairstyle)
-Sample first?                      (yes if format/character is new; batch only after sample passes)
-```
+- Never infer the reel content from its caption alone because the caption can describe a different scene than the video body shows.
 
-- Separate FIXED from CHANGING: revising a prompt must not silently rewrite three unrelated decisions. When iterating, change one CHANGING variable (or one FIXED block, versioned) at a time and note which.
-- Write invariants as falsifiable atomic statements ("exactly three dogs", "background is a Japanese street in winter"), not adjectives ("nice", "consistent"). Each MUST invariant becomes one row of the scoring sheet below, unchanged.
-- Give every reference a role and a non-transfer list; a reference without a stated role transfers everything, including what you did not want.
+- Record the reference audio track, lip sync timing and gesture timing as separate checks before you plan the cuts.
 
-### Atomic scoring sheet (one per image)
+- Note the scene count, camera moves and subject actions from the video body and carry those notes into the plan.
 
-| # | Criterion (copied from plan) | Type | Verdict | Evidence (where in image) |
-| --- | --- | --- | --- | --- |
-| 1 | e.g. exactly 1 person | MUST | satisfied / partial / contradicted |  |
-| 2 | e.g. no text or signage lettering | MUST | satisfied / partial / contradicted |  |
-| 3 | e.g. hands: 5 fingers, grip wraps object | MUST | satisfied / partial / contradicted | checked at 100% |
-| 4 | e.g. mood / lighting matches brief | SHOULD | satisfied / partial / contradicted |  |
+- State any part of the reference you could not verify and treat it as unresolved instead of assuming it.
 
-- Gate first, never average: any MUST = contradicted fails the image outright, however good the rest looks. A beautiful image with the headline misspelled is unusable, and an average would hide that.
-- SHOULD rows may be partial; record how many and whether the batch as a whole still meets the brief. Do not convert the sheet into one total score for the pass/redo decision (a total may be kept for comparing tools on the same brief only, with gates still applied first).
-- Verdict needs evidence, not impression: name the location checked ("left hand at 100%", "sign top-right read character by character"). No evidence = not checked.
-- The sheet is filled at full size, in plan order, for every image including remakes (full re-check, not only the fixed row).
+## Confirm understanding and material before assembling
 
-## Generate in a controlled batch
+- For a remake or an assembly from existing material, show your understanding and the scenario before you make anything. Name which original scenes are cut and how they enter, what text appears at what time, which transition or effect is used and with what intent, and confirm no topic from the original is dropped.
 
-- Generate a sample first when the format is new, and only batch after the sample passes.
+- Show the candidate existing clips or images themselves and ask whether each may be used before assembling. Never choose material unseen from a file name or thumbnail, and measure what can be measured, such as face similarity when a measurement route exists, before proposing a choice.
 
-- Keep one variable changing at a time when iterating, so a failure can be attributed to prompt, reference, or settings.
+- Watch or read each candidate to its end before using it, so an unwanted tail such as a call-to-action card, a repeated line, or a line meant only for the final screen does not enter the body.
 
-- Stop on quota or rate-limit errors for that day or provider. Do not retry through another route to bypass a limit.
+- Give every element you add an intent you can state, and search for what actually works as a hook before choosing one. A decoration with no stated purpose is not a hook, and movement of the text itself can be the hook instead.
 
-## Verify every output
+- Treat a felt number in an instruction, such as a half-second annotation, as the user's sense of importance rather than a literal duration. Keep foreground material and annotations at different lengths and weights, and choose the actual length by intent.
 
-- Check each image against the invariant list at full size: identity drift, hands and anatomy, text accuracy character by character, background signage and season, outfit continuity, and aspect ratio.
+- Carry only the current piece's material and jokes into it. When the user moves to the next piece, leave the previous piece's gag or theme behind unless they ask to reuse it.
 
-- Score requirements atomically (satisfied, partial, contradicted) instead of giving one overall quality score, so a critical defect is not hidden by good looks.
+## Keep the approved script and reference exact
 
-- For a series, compare outputs against each other and against the reference set, not only against the prompt.
+- Count the spoken length before you present a script, in mora or the unit the format uses, and show the count. Never present an estimate as fitting the standard, and shorten or split the scene before generation when the count is over it.
 
-- Record pass or redo per image with the reason. Remake only the failed items under the same conditions, and keep the originals until the replacement passes.
+- Apply a reading notation the user dictates to exactly that fragment, character for character, including which kana are hiragana or katakana and which numbers stay as digits. Leave every other character of the approved script untouched.
 
-- After any re-edit or remake, run the whole checklist again, not only the fixed item: fixing one defect often breaks another (identity, outfit, background).
+- Diff the script you are about to generate from against the approved script, and stop for approval before generating when anything beyond the named fragment changed, because a broader rewrite spends a generation the user did not approve.
 
-### Common failure modes: check and usual fix
+- State where each piece of text lives, spoken line against caption against on-screen text, and keep a question the user placed in the spoken line in the spoken line.
 
-| Defect | Fastest check | Usual fix |
-| --- | --- | --- |
-| Hands / fingers (extra, fused, wrong grip) | Zoom to 100% on every hand; count fingers; check grip wraps the object | Simplify pose, hide or shrink hands, inpaint only the hand region; expect several remakes if hands are central |
-| Garbled text / signage | Read every surface bearing marks, character by character, incl. background signs | Prompt for blank/unlabelled surfaces and add exact text afterwards in a design tool; never rely on the model for exact wording |
-| Identity drift across a series | Compare side by side against the reference set, not memory | Same reference set and same invariant wording in same order; edit from a passed check image instead of separate generations |
-| Object coherence / counts | Trace each object to its edges; count people and key objects | Simpler scene, explicit count wording, remake that item only |
-| Lighting / shadow / physics | Name the light source; check all shadows and reflections agree | Specify a single named light source in the prompt |
-| Background architecture / season / country | Check verticals, repeating patterns, signage language, season cues | Simpler background or shallower depth of field; state country/season as invariants |
-| Batch sameness or inconsistency | View the batch together: too alike where variety was wanted, or mismatched colour/light where shown together | Vary one named variable per item; lock colour temperature and lighting for items shown together |
+- Carry the reference subject attributes as they are, including gender presentation, and change only attributes the user named. Name in the plan which attributes stay and which change, so an unnamed attribute is never added by the prompt.
 
-- A polished look is not evidence of correctness: clean rendering gives no signal that content, counts, or constraints are right. Check only what you fear and you will miss the rest, so walk the invariant list in order every time, at full size, not from a thumbnail.
+## Treat reference order as a tested variable
 
-## Hand over with provenance
+- When a generation takes several reference images, treat their order as a variable, not a fixed habit. The first reference can dominate, so a nearest angle and expression reference placed last may be overridden by general anchors placed first.
 
-- Deliver each image with its generation record: prompt, references, model or tool, date, and verification result.
+- Test order variants in small equal batches for each series or subject, such as nearest reference first against anchor first, and judge the survivors before scaling. Do not carry one series result over to another, because the winning order can differ by series.
 
-- State plainly what was not verified, such as details only visible at print size or text in a language the reviewer cannot read.
+## Prompt structure for image-to-video
 
-## Sources
+Write each image-to-video prompt in five parts, and fill any missing part before generating:
 
-- https://dev.to/aitopkit/ai-image-editing-in-2026-a-practical-quality-control-checklist-47ii
-- https://domer.io/blog/consistent-ai-character-workflow-image-video
-- https://ai-magister.com/en/articles/ai-image-generator-evaluation-checklist
-- https://www.seopix.ai/blog/ai-image-quality-control-checklist
-- https://mentoor.io/skills/media-image-gen/common-failures
-- https://img.now/learn/9-things-ai-image-generators-still-cannot-do-well
-- https://texttoimage.cloud/troubleshoot-ai-generated-images-prompt-problems
-- https://www.saschabutschalowski.com/notes/image-prompt-library
-- https://dev.to/captainchaozi/a-practical-workflow-for-reusable-ai-image-prompts-3gkl
-- https://bestaimagegenerator.com/how-to-evaluate
+- Preserve: the person, clothing, hairstyle, background, and held objects stay as in the reference frame.
+- Camera: the shot size and the single camera move for the cut.
+- Motion: the single main action of the cut. One cut, one camera move, one action.
+- Final beat: how the cut lands at the end.
+- Restrictions: what must not happen, stated explicitly (no camera shake, no object appearing, disappearing, deforming, or changing count, no text on held paper or panels collapsing or becoming unreadable).
+
+## Identity lock block
+
+- Write a fixed description block for the subject (age impression, hairstyle and hair colour, facial features, clothing, accessories) and reuse it verbatim in every cut's prompt. Do not rephrase or shorten it between cuts; paraphrase is how face, outfit, and age drift in.
+- Use the block together with the reference image or expression × angle cell, not instead of it.
+
+## Camera move whitelist and blacklist
+
+- Allowed: locked-off, slow push-in, slow pull-out, slow orbit within about 90 degrees. Put a speed word (slow, gentle, steady) on every camera move.
+- Avoid: handheld shake, FPV, whip pan, crash zoom. A purposeless constant-speed zoom and full-frame fades are what make a cut look like a moving slide deck; do not use them as filler.
+- State "smooth stable camera, no camera shake" unless shake is the point of the cut.
+
+## Object continuity
+
+- The subject only touches or picks up objects already visible in frame. Nothing appears, disappears, deforms, or changes count mid-cut.
+- Text written on held paper, panels, or boards is an object too: it stays readable and unchanged to the last frame.
+
+## Performance size
+
+- For talking hook reels, keep mouth movement minimal: small, restrained opening and closing, never a wide-open mouth, because a wider take reads as overacted.
+- Keep facial expression, brow, and head movement equally minimal. Calm, natural delivery; held paper or panels stay still in both hands, body sway minimal.
+- Lip movement still matches the spoken line; minimal does not mean out of sync.
+
+## Edit element by element, never straight to a final
+
+- Confirm each editing element on its own before rendering a final version, in the order the user is checking them, such as the cut points first, then the font and its kanji in a still, then shadow or logo treatment in a still.
+
+- Treat approval of one element as approval of that element only. A confirmed cut does not approve the font, and a liked still does not approve the final render.
+
+- Render the final version only after the user asks for it with the confirmed elements named, and keep the element stills so a later change re-renders from confirmed parts instead of restarting.
+
+- Judge a morph or blend visually before measuring it. A simple transparency blend leaves ghosting, so warp the shape by landmarks and contour anchors first and mix texture after, and never report numbers from a blend the eye already rejects.
+
+## Generate only after approval
+
+- Wait for the explicit go-ahead from the user before generating.
+
+- Generate only the cuts the user approved, and stop at the approved count.
+
+- Count completed cuts against the session generation cap, and name any deferred cuts explicitly instead of implying a full set.
+
+## Verify the whole output before showing it
+
+- Verify the finished video across its full duration, not from a few stills alone.
+
+- Extract frames from the start, the middle, and the end of each cut, and compare garment size, garment colour, garment shape, subject action, and camera framing across those frames.
+
+- Report any drift, self-action by the subject, collapse, or framing change you find, and do not present a cut as passed when verification found one.
+
+- Check that a promised video exists before presenting a set as complete with video.
+
+- Check audio per segment, not only overall loudness: a correct overall level can still hide a silent stretch in the middle. Verify speech is present and intelligible in each few-second segment, and that mouth movement and voice stay in sync (within about 0.2 seconds).
+
+- When a cut fails verification, regenerate only that cut under the same conditions instead of redoing the set.
+
+- Inspect every finished frame or page with your own eyes before showing it. Text stays fully inside the frame and inside its speech bubble or panel, never clipped at either edge and never sliding out of frame once it has entered.
+
+- Check each speech bubble on its own page. Its tail is single and points exactly at the speaker's mouth, so the reader can tell who is speaking without guessing.
+
+- Keep a cropped face or figure at its original scale and aspect. A crop that stretches or rescales the face is a defect to fix before showing, not a framing choice.
+
+## Deliver exactly the requested set, under a fresh name
+
+- Build a report, sheet or carousel from only the sample set the user named, such as this run's ten images for one tool. Add no extra tools, past samples or comparison material the user did not ask for, and exclude or flag any sample made under different conditions, such as a different prompt, instead of mixing it in.
+
+- Save every revised image, video or sheet you re-attach under a new file name, such as a `_v2` or `_v3` suffix, and never overwrite the same path. A same-name replacement can leave the client showing the old version, so the fix looks undone.
+
+## Update the working document in the same pass
+
+- Update the working how-to document in the same pass when a format rule, framing rule, or action rule changes.
+
+- Record the failed variant and the rule that replaced it, so the next session does not relearn the same failure.
+
+- Tell the user the document was updated in the same reply that reports the change.
+
+## Available connectors
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Test a risky multi-stage idea with one pilot cut before committing to a full set.
+
+- Prefer a single layering change over a multi-stage dressing change when the multi-stage version keeps drifting or collapsing.
+
+- Reuse fixed first and last framing when a zoom or drift has crept into an earlier version.
+
+## Carry one acceptance list from plan to close-out (ある第1弾, 2026-12-22)
+
+- With the plan, write one measurable acceptance list: segment order
+  with expected time windows, total duration, dimensions/aspect,
+  transition and hold times, direction of arrows, chevrons, wipes and
+  progress elements, scale continuity across cuts, which segments carry
+  speech/music/silence, and the face/identity reference each cut must
+  match. Name the materials and references in the plan itself.
+- Pass the same list to whoever generates or renders, and ask for
+  measured values back, not a restatement of requested settings. When a
+  named tool must be used, list which of its features delivers each
+  promised quality; if only a hand-made substitute ran, say so before
+  presenting.
+- Record defects with timecode and severity as they are found, so a
+  fixed defect does not silently return in the next version.
+- Close out on the finished export in passes: whole piece at normal
+  speed; identity and continuity; motion and direction (frame-step the
+  risky moments); audio per segment; delivery spec probed from the
+  file. Report each item pass/fail with its measured value.
+- Bundled check: `python3 scripts/check_acceptance.py <file>` probes
+  duration, dimensions, and streams against expected values.
+
+Worked example: 業者デトックス CM v7, 2026-12-22. Close-out measured
+duration 20.933 s, 720x1280, video+audio streams present. Earlier
+versions are the defect log in action: a chevron pointed against
+progress, caught by eye and fixed in later versions. Full note in
+`examples/gdeto-cm-v7-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://ruwana.studio/tag/cinematic-video/ ,
+https://magichour.ai/blog/ai-video-quality-assurance-checklist ,
+https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
+
+### Face/identity item: def4 + eye, neither alone (第2弾, 2026-12-22)
+
+- Write the face item into the acceptance list at plan time: series,
+  reference set/cell, def4 best/diff to measure (never mix def3
+  numbers), eye judgement to record (2-axis 似てる/似てない ×
+  最高/かわいい/許容範囲/ダメ, including 似てないけど可愛い).
+- Close it only with both: eye 似てる + diff > 0 is PASS; eye ダメ is
+  FAIL whatever the number; divergence (eye OK, diff <= 0) and
+  似てないけど可愛い are REVIEW — cute is not identity, and the eye
+  decides. No eye judgement yet is PENDING, however good the numbers
+  (208/232 diff-positive still pending until judged).
+- Batch close-out always reports: measured N, diff-positive X/N,
+  diff-max series breakdown, eye judgements Y/N, divergences by id.
+- Bundled check: `python3 scripts/face_acceptance.py measurements.csv`
+  (id,series,best,diff,eye). Worked rows in
+  `examples/face-acceptance-2026-12-22.md`; copy-ready list in
+  `examples/acceptance-list-template.md` (第3弾).
+
+Sources collected 2026-12-22 via Google search:
+https://link.springer.com/article/10.1186/s13640-024-00645-0 ,
+https://kahma.io/blog/choosing-an-arcface-verifier-thresholds-030-and-035.php
 
 ## 実機確認と細部チェック（2026-12-22反省から）
-- 手順系コンテンツは作る前に実機で全手順を確認する。設定項目名・場所・選択肢は実機が正（例: 設定→アプリ→Googleは実機に無く、長押し→アプリ情報が正だった）。
-- 原因・手順のパターンを洗い出す（例: バッテリーセーバー→制限なし／バックグラウンド未許可／通知OFFの3パターン）。
-- 作った後は自分で細部までチェックして直す: コンタクトシート目視（画面内の文字・ロゴ・色が主題と合っているか。例: Googleの場面にLINE風画面）、音声と映像の尺一致（転換の重なり分を引く）、ナレーションが最後まで切れていないか。
-- アカウントのキャラクターはアイコン等の実物を見てから作る。 invent しない。
+- 手順系コンテンツは作る前に実機で全手順を確認する。設定項目名・場所・選択肢は実機が正。
+- 原因・手順のパターンを洗い出す。
+- 作った後は自分で細部までチェックして直す: コンタクトシート目視（画面内の文字・ロゴ・色）、音声と映像の尺一致、ナレーションが最後まで切れていないか。
+- アカウントのキャラクターはアイコン等の実物を見てから作る。
