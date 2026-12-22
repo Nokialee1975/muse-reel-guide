@@ -52,6 +52,12 @@
 
 - Make a card's action link land on the exact item, not only its container. When a comment id is available, build the link to open that comment directly and keep a separate link to the post, with the copy-and-open control under the draft it belongs to. Verify the rendered link carries the comment id, and say plainly that landing at the comment in the platform app stays unverified until the user checks it on their device.
 
+## Verify the revision is the one rendered
+
+- Give every revised image, video or sheet a new file name (`_v2`, `_v3`, …) before attaching or seeding it. Replacing a file at the same name and path can leave the client showing the old version, so the fix looks unapplied even when the bytes on disk changed.
+- After a revision, compare what renders against the new file, not against your memory of the old one: check a visible detail that only the revision has, or the rendered asset's size or hash when the board exposes it.
+- When the user reports a revision still looks unchanged, treat stale rendering as the first suspect and re-send under a fresh name before redoing the work itself.
+
 ## Act on the exact item the board names
 
 - Match the full item identity, including any series or variant suffix in its ID, against the file name before posting, sending or exporting from a board. A same-scene file from another series or variant is the wrong item, however similar it looks.
