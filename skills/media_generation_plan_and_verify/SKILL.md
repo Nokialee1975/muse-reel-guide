@@ -151,3 +151,36 @@ Write each image-to-video prompt in five parts, and fill any missing part before
 - Prefer a single layering change over a multi-stage dressing change when the multi-stage version keeps drifting or collapsing.
 
 - Reuse fixed first and last framing when a zoom or drift has crept into an earlier version.
+
+## Carry one acceptance list from plan to close-out (ある第1弾, 2026-12-22)
+
+- With the plan, write one measurable acceptance list: segment order
+  with expected time windows, total duration, dimensions/aspect,
+  transition and hold times, direction of arrows, chevrons, wipes and
+  progress elements, scale continuity across cuts, which segments carry
+  speech/music/silence, and the face/identity reference each cut must
+  match. Name the materials and references in the plan itself.
+- Pass the same list to whoever generates or renders, and ask for
+  measured values back, not a restatement of requested settings. When a
+  named tool must be used, list which of its features delivers each
+  promised quality; if only a hand-made substitute ran, say so before
+  presenting.
+- Record defects with timecode and severity as they are found, so a
+  fixed defect does not silently return in the next version.
+- Close out on the finished export in passes: whole piece at normal
+  speed; identity and continuity; motion and direction (frame-step the
+  risky moments); audio per segment; delivery spec probed from the
+  file. Report each item pass/fail with its measured value.
+- Bundled check: `python3 scripts/check_acceptance.py <file>` probes
+  duration, dimensions, and streams against expected values.
+
+Worked example: 業者デトックス CM v7, 2026-12-22. Close-out measured
+duration 20.933 s, 720x1280, video+audio streams present. Earlier
+versions are the defect log in action: a chevron pointed against
+progress, caught by eye and fixed in later versions. Full note in
+`examples/gdeto-cm-v7-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://ruwana.studio/tag/cinematic-video/ ,
+https://magichour.ai/blog/ai-video-quality-assurance-checklist ,
+https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
