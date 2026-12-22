@@ -69,7 +69,8 @@ WHITE = (255, 255, 255, 255)
 BLACK = (0, 0, 0, 255)
 
 TRANSITION_TYPES = {"chevron_wipe", "slide_panel", "chevron_sweep",
-                    "color_wash", "spin_frame", "stack_frames"}
+                    "color_wash", "spin_frame", "stack_frames",
+                    "ink_bleed"}
 
 # color_wash正式型（2026-12-22）: あるさんのクリスマスリール12本の
 # 実績値（色付け45%・幕移動1.1秒・写真表示1.5〜2秒・等倍固定）を
@@ -100,7 +101,20 @@ CARD_SPIN_DEFAULT_FRAMES = {
 }
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title", "rainbow_lyric"}
+                 "chapter_title", "rainbow_lyric", "frame_flash"}
+
+# ink_bleed / frame_flash正式型（2026-12-22）: 単体関数
+# （lyrics.ink_bleed、boosted.frame_flash）の演出を production の
+# 転換／オーバーレイ化。ink_bleed はブロブ状ノイズ場でにじむ境目で
+# 次場面を現し、境目の縁にだけインク色を乗せる（単体の
+# 「シミ色ベタで覆う」形は入れない）。frame_flash は写真周りの枠が
+# 一瞬現れて消えるアクセントで、文言は任意（日本語・顔ガード付き）。
+INK_BLEED_DEFAULT_DURATION = 0.9
+INK_BLEED_DEFAULT_COLOR = (214, 40, 57, 255)
+INK_BLEED_DIRECTIONS = ("from_right", "from_left",
+                        "from_bottom", "from_top")
+FRAME_FLASH_DEFAULT_COLOR = (18, 58, 95, 255)
+FRAME_FLASH_DEFAULT_TEXT_COLOR = (16, 122, 134, 255)
 
 # rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
 # 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
@@ -840,6 +854,63 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                     raise RecipeError(
                         f"segments[{i}].overlays[{j}].face_box は"
                         "正規化した4数値で指定してください")
+            if otype == "frame_flash":
+                # 文言は任意。lines（配列）か text（改行区切り）。
+                lines = overlay.get("lines")
+                if lines is None and str(overlay.get("text", "")).strip():
+                    lines = str(overlay["text"]).split("\n")
+                if lines is not None:
+                    if (not isinstance(lines, list) or not lines
+                            or not all(isinstance(s, str) and s.strip()
+                                       for s in lines)):
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].lines は"
+                            "文字列の配列で指定してください")
+                    overlay["lines"] = [str(s) for s in lines]
+                if overlay.get("position", "bottom") not in (
+                        "top", "bottom"):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].position は"
+                        " top / bottom で指定してください")
+                for key, default in (("flash_start", 0.4),
+                                     ("flash_duration", 0.7),
+                                     ("flash_interval", 1.1)):
+                    value = overlay.get(key, default)
+                    if not _is_number(value) or float(value) < 0 or (
+                            key != "flash_start" and float(value) <= 0):
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} が"
+                            "不正です")
+                    overlay[key] = float(value)
+                flashes = overlay.get("flashes", 1)
+                if (not isinstance(flashes, int)
+                        or isinstance(flashes, bool)
+                        or not 1 <= flashes <= 5):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].flashes は"
+                        "1〜5の整数で指定してください")
+                overlay["flashes"] = flashes
+                for key, default, lo, hi in (
+                        ("inset_ratio", 0.042, 0.0, 0.2),
+                        ("thickness_ratio", 0.022, 0.002, 0.08)):
+                    value = overlay.get(key, default)
+                    if not _is_number(value) or not lo <= float(value) <= hi:
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} は"
+                            f"{lo}〜{hi}で指定してください")
+                    overlay[key] = float(value)
+                parse_color(overlay.get("color"),
+                            FRAME_FLASH_DEFAULT_COLOR)
+                parse_color(overlay.get("text_color"),
+                            FRAME_FLASH_DEFAULT_TEXT_COLOR)
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
             if otype == "lower_third":
                 # 第7弾: 名前・肩書き／出典の札。顔と安全ゾーンを避け、
                 # 左のアクセント帯＋名前＋補助行で出す。
@@ -977,6 +1048,7 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
             tdur = transition.get(
                 "duration",
                 COLOR_WASH_DEFAULT_DURATION if ttype == "color_wash"
+                else INK_BLEED_DEFAULT_DURATION if ttype == "ink_bleed"
                 else CARD_SPIN_DEFAULT_DURATION.get(ttype, 0.6))
             if not _is_number(tdur) or tdur <= 0:
                 raise RecipeError(f"segments[{i}].transition.duration が不正です")
@@ -995,6 +1067,33 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                 # 色の形式はここで検証する（描画時に落とさない）。
                 parse_color(transition.get("color"),
                             COLOR_WASH_DEFAULT_COLOR)
+            if ttype == "ink_bleed":
+                direction = transition.get("direction", "from_right")
+                if direction not in INK_BLEED_DIRECTIONS:
+                    raise RecipeError(
+                        f"segments[{i}].transition.direction が"
+                        f"不正です: {direction!r}")
+                transition["direction"] = direction
+                seed = transition.get("seed", 9)
+                if not isinstance(seed, int) or isinstance(seed, bool):
+                    raise RecipeError(
+                        f"segments[{i}].transition.seed は"
+                        "整数で指定してください")
+                transition["seed"] = seed
+                edge = transition.get("edge_width", 0.08)
+                if not _is_number(edge) or not 0.01 <= float(edge) <= 0.3:
+                    raise RecipeError(
+                        f"segments[{i}].transition.edge_width は"
+                        "0.01〜0.3で指定してください")
+                transition["edge_width"] = float(edge)
+                rim = transition.get("rim", 0.55)
+                if not _is_number(rim) or not 0.0 <= float(rim) <= 1.0:
+                    raise RecipeError(
+                        f"segments[{i}].transition.rim は"
+                        "0〜1で指定してください")
+                transition["rim"] = float(rim)
+                parse_color(transition.get("color"),
+                            INK_BLEED_DEFAULT_COLOR)
             if ttype in CARD_SPIN_TYPES:
                 angle = transition.get("angle_start",
                                        CARD_SPIN_DEFAULT_ANGLE)
@@ -1134,6 +1233,10 @@ TRANSITION_SFX_DEFAULTS: dict[str, dict[str, float]] = {
     "stack_frames": {"length_factor": 0.8, "length_min": 0.35,
                      "length_max": 0.85, "volume": 0.20,
                      "peak_ratio": 0.65},
+    # ink_bleedはにじむ柔らかい転換。whooshは小さめ、ピークは
+    # 境目が画面中央を過ぎる頃。
+    "ink_bleed": {"length_factor": 0.75, "length_min": 0.3,
+                  "length_max": 0.8, "volume": 0.16, "peak_ratio": 0.55},
 }
 
 # 第11弾: slide_panelは方向で画のエネルギーが違う。9:16では縦移動の
@@ -3281,11 +3384,13 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = chapter_title_layout(size, overlay, warnings)
     elif otype == "rainbow_lyric":
         _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
+    elif otype == "frame_flash":
+        _layer, layout = frame_flash_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
                           "lower_third / chapter_title / "
-                          f"rainbow_lyric です: {otype!r}")
+                          f"rainbow_lyric / frame_flash です: {otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3798,6 +3903,124 @@ def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
     return colored
 
 
+def frame_flash_layout(size: tuple[int, int], overlay: dict[str, Any],
+                       warnings: list[str]):
+    """frame_flash の文言配置と描画用束（2026-12-22正式型）。
+
+    枠は画面端の内側を一瞬なめるだけなので顔には基本被らないが、
+    face_box が枠の帯に触れる場合は警告する。文言（任意）は
+    安全ゾーン内・上寄り／下寄りで、face_box があれば顔ガードと
+    両立する位置を探す。文字なしなら枠だけのアクセントになる。
+    """
+    width, height = size
+    inset = int(round(width * float(overlay.get("inset_ratio", 0.042))))
+    thick = max(2, int(round(width * float(
+        overlay.get("thickness_ratio", 0.022)))))
+    face_box = overlay.get("face_box")
+    if face_box is not None:
+        bands = [(0, 0, width, inset + thick),
+                 (0, height - inset - thick, width, height),
+                 (0, 0, inset + thick, height),
+                 (width - inset - thick, 0, width, height)]
+        if any(overlaps_face(band, face_box, size) for band in bands):
+            warnings.append("frame_flashの枠が顔範囲と重なっています")
+    lines = [str(s) for s in overlay.get("lines") or
+             (str(overlay["text"]).split("\n")
+              if str(overlay.get("text", "")).strip() else [])]
+    bundle: dict[str, Any] = {"inset": inset, "thick": thick,
+                              "lines": lines}
+    box_rect = [float(inset), float(inset),
+                float(width - inset), float(height - inset)]
+    if lines:
+        font_size = int(overlay.get(
+            "font_size", max(24, round(52 * width / 720))))
+        probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        while font_size > 20:
+            font = _font(overlay.get("font", JP_SANS_BOLD), font_size)
+            if max(probe.textlength(s, font=font)
+                   for s in lines) <= width * 0.84:
+                break
+            font_size = int(font_size * 0.9)
+        line_h = font_size * 1.3
+        block_w = max(probe.textlength(s, font=font) for s in lines)
+        block_h = line_h * len(lines)
+        center_ratio = float(overlay.get(
+            "center_ratio",
+            0.72 if overlay.get("position", "bottom") == "bottom"
+            else 0.24))
+        try:
+            box_x, box_y, _rect = caption_safe_placement(
+                size, block_w, block_h, face_box=face_box,
+                center_ratio=center_ratio)
+        except ValueError as exc:
+            warnings.append(f"frame_flashの安全配置ができません: {exc}")
+            box_x = (width - block_w) / 2
+            box_y = height * center_ratio - block_h / 2
+        box_rect = [float(box_x), float(box_y),
+                    float(box_x + block_w), float(box_y + block_h)]
+        if face_box is not None and overlaps_face(
+                tuple(box_rect), face_box, size):
+            warnings.append("frame_flashの文言が顔範囲と重なっています")
+        bundle.update({"font": font, "line_h": line_h,
+                       "box": box_rect})
+    layout = {"type": "frame_flash", "size": tuple(size),
+              "box": box_rect, "text": list(box_rect),
+              "lines": [{"text": s, "rect": list(box_rect)}
+                        for s in lines]}
+    bundle["layout"] = layout
+    return bundle, layout
+
+
+def frame_flash_layer(size: tuple[int, int], overlay: dict[str, Any],
+                      bundle: dict[str, Any], t: float) -> Image.Image:
+    """時刻 t（オーバーレイ内秒）の frame_flash 透明レイヤー。
+
+    文言は短くフェードインして残り、枠は flash_start から
+    flash_duration の間だけ現れて消える（flashes 回繰り返す）。
+    """
+    width, height = size
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    lines = bundle.get("lines") or []
+    if lines:
+        a_text = clamp01(t / 0.4)
+        color = parse_color(overlay.get("text_color"),
+                            FRAME_FLASH_DEFAULT_TEXT_COLOR)
+        box = bundle["box"]
+        probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        for k, line in enumerate(lines):
+            lw = probe.textlength(line, font=bundle["font"])
+            x = box[0] + (box[2] - box[0] - lw) / 2
+            y = box[1] + k * bundle["line_h"]
+            draw.text((x + 2, y + 2), line, font=bundle["font"],
+                      fill=(0, 0, 0, int(140 * a_text)))
+            draw.text((x, y), line, font=bundle["font"],
+                      fill=color[:3] + (int(255 * a_text),))
+    start = float(overlay.get("flash_start", 0.4))
+    fdur = float(overlay.get("flash_duration", 0.7))
+    interval = float(overlay.get("flash_interval", 1.1))
+    flashes = int(overlay.get("flashes", 1))
+    alpha = 0.0
+    for k in range(flashes):
+        u = (t - (start + k * interval)) / fdur
+        if 0 < u < 1:
+            alpha = max(alpha, min(u / 0.2, 1.0, (1 - u) / 0.3))
+    if alpha > 0:
+        inset, thick = bundle["inset"], bundle["thick"]
+        color = parse_color(overlay.get("color"),
+                            FRAME_FLASH_DEFAULT_COLOR)
+        fc = color[:3] + (int(255 * alpha),)
+        draw.rectangle([inset, inset, width - inset, inset + thick],
+                       fill=fc)
+        draw.rectangle([inset, height - inset - thick,
+                        width - inset, height - inset], fill=fc)
+        draw.rectangle([inset, inset, inset + thick, height - inset],
+                       fill=fc)
+        draw.rectangle([width - inset - thick, inset,
+                        width - inset, height - inset], fill=fc)
+    return layer
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -4165,6 +4388,12 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
         if fade_out > 0:
             frame.alpha_composite(_with_alpha(
                 rainbow_lyric_layer(frame.size, overlay, layer, t),
+                fade_out))
+    elif otype == "frame_flash":
+        fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+        if fade_out > 0:
+            frame.alpha_composite(_with_alpha(
+                frame_flash_layer(frame.size, overlay, layer, t),
                 fade_out))
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
@@ -4630,6 +4859,87 @@ def card_spin_frame(a: Image.Image, b: Image.Image, p: float,
     return frame
 
 
+_INK_FIELD_CACHE: dict[tuple, np.ndarray] = {}
+
+
+def _ink_bleed_field(width: int, height: int, direction: str,
+                     seed: int) -> np.ndarray:
+    """にじみ用のブロブ状ノイズ場（単体 lyrics._fractal_field 相当）。
+
+    方向の勾配を混ぜ、シミが指定側から広がるようにする。
+    同じ条件ではキャッシュして毎フレーム作り直さない。
+    """
+    key = (width, height, direction, seed)
+    cached = _INK_FIELD_CACHE.get(key)
+    if cached is not None:
+        return cached
+    rng = np.random.default_rng(seed)
+    gw = max(8, round(36 * width / 720))
+    gh = max(8, round(64 * height / 1280))
+    small = rng.random((gh, gw)).astype(np.float32)
+    img = Image.fromarray((small * 255).astype(np.uint8)).resize(
+        (width, height), Image.BICUBIC)
+    blur = max(2.0, 18 * width / 720)
+    img = img.filter(ImageFilter.GaussianBlur(blur))
+    field = np.asarray(img).astype(np.float32) / 255.0
+    xs = np.linspace(0, 1, width, dtype=np.float32)[None, :]
+    ys = np.linspace(0, 1, height, dtype=np.float32)[:, None]
+    if direction == "from_right":
+        grad = np.repeat(1.0 - xs, height, axis=0)
+    elif direction == "from_left":
+        grad = np.repeat(xs, height, axis=0)
+    elif direction == "from_bottom":
+        grad = np.repeat(1.0 - ys, width, axis=1)
+    else:  # from_top
+        grad = np.repeat(ys, width, axis=1)
+    field = np.clip(field * 0.65 + grad * 0.55, 0, 1)
+    if len(_INK_FIELD_CACHE) > 8:
+        _INK_FIELD_CACHE.clear()
+    _INK_FIELD_CACHE[key] = field
+    return field
+
+
+def ink_bleed_frame(a: Image.Image, b: Image.Image, p: float,
+                    transition: dict[str, Any]) -> Image.Image:
+    """ink_bleed転換: インクがにじんで広がり次場面が現れる。
+
+    ブロブ状ノイズ場のしきい値を進め、破れたような荒い境目で
+    次場面を出す。境目の縁にだけインク色（既定は赤、rim で強さ
+    調整、0 で色なし）を乗せてシミらしくする。文字は持たせない
+    （テロップは box_caption 等を併用し、顔ガードはそちらの
+    face_box で効かせる）。既定尺0.9秒は単体の bleed 1.2秒を
+    転換用に少し縮めた値。
+    """
+    width, height = a.size
+    direction = str(transition.get("direction", "from_right"))
+    if direction not in INK_BLEED_DIRECTIONS:
+        direction = "from_right"
+    seed = int(transition.get("seed", 9))
+    edge = float(transition.get("edge_width", 0.08))
+    rim = float(transition.get("rim", 0.55))
+    field = _ink_bleed_field(width, height, direction, seed)
+    q = ease_in_out(clamp01(p))
+    # field がしきい値より小さい所が次場面。両端で確実に
+    # 前場面／次場面だけになるよう、しきい値は -edge〜1+edge。
+    thresh = -edge + q * (1 + 2 * edge)
+    alpha = np.clip((thresh - field) / edge, 0, 1).astype(np.float32)
+    a_arr = np.asarray(a.convert("RGB"), dtype=np.float32)
+    b_arr = np.asarray(b.convert("RGB"), dtype=np.float32)
+    arr = a_arr * (1 - alpha[:, :, None]) + b_arr * alpha[:, :, None]
+    if rim > 0:
+        # 境目（alpha が中間の帯）にインク色を乗せる。
+        band = (1 - np.abs(alpha * 2 - 1)).astype(np.float32) ** 2
+        color = parse_color(transition.get("color"),
+                            INK_BLEED_DEFAULT_COLOR)
+        ink = np.asarray(
+            Image.new("RGB", (width, height), color[:3]),
+            dtype=np.float32)
+        w = (band * rim)[:, :, None]
+        arr = arr * (1 - w) + ink * w
+    return Image.fromarray(
+        np.clip(arr, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+
 def transition_frame(a: Image.Image, b: Image.Image, p: float,
                      transition: dict[str, Any]) -> Image.Image:
     if p <= 0:
@@ -4647,6 +4957,8 @@ def transition_frame(a: Image.Image, b: Image.Image, p: float,
         return color_wash_frame(a, b, p, transition)
     if ttype in CARD_SPIN_TYPES:
         return card_spin_frame(a, b, p, transition)
+    if ttype == "ink_bleed":
+        return ink_bleed_frame(a, b, p, transition)
     raise RecipeError(f"未対応のtransitionです: {ttype!r}")
 
 
@@ -4738,6 +5050,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "rainbow_lyric":
                 layer, layout = rainbow_lyric_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "frame_flash":
+                layer, layout = frame_flash_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

@@ -1100,3 +1100,27 @@ B判定だった spin_frame / stack_frames を production 転換として
 - 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
   回転は横でも縦でもないので明るさグライドは付けない。
 - 作例は `examples/recipe_spin_stack_frames.json`。
+
+## ink_bleed / frame_flash正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった ink_bleed / frame_flash を production の転換／
+オーバーレイとして正式型化した。残りB型のうち brush_word は
+rainbow_lyric / keyword_caption と役割が近く、text_photo_fill は
+mask_text（未統合ブランチ）と近いため、今回は見送った。
+
+- ink_bleed: `"transition": {"type": "ink_bleed"}`。ブロブ状
+  ノイズ場の荒い境目で次場面が現れ、境目の縁にだけインク色
+  （既定は赤、rim 省略時0.55、0で色なし）が乗る。direction は
+  from_right（既定）/ from_left / from_bottom / from_top、
+  duration 省略時0.9秒、seed でにじみの形、edge_width で境目の
+  柔らかさ。単体の「シミ色ベタで覆う」形は入れていない。
+  文字は持たない（テロップは box_caption 等＋face_box 顔ガード）。
+  転換whoosh既定は小さめ（volume 0.16、peak_ratio 0.55）。
+- frame_flash: オーバーレイ `{"type": "frame_flash", ...}`。
+  写真周りの枠が flash_start（既定0.4秒）から flash_duration
+  （既定0.7秒）だけ現れて消える。flashes で繰り返し（既定1回）。
+  文言は任意（lines / text、日本語可、Zen Maru Gothic Black
+  既定）で、文字なしなら枠だけのアクセント。文言配置は
+  安全ゾーン内・下寄り（position top で上寄り）、face_box で
+  顔を避け、枠が顔範囲に触れると警告。
+- 作例は `examples/recipe_ink_frame.json`。

@@ -1971,3 +1971,87 @@ class CardSpinTransitionTests(unittest.TestCase):
             self.assertNotIn("pitch_glide_semitones", cue)
             # ピークは着地寄り（転換の後半）。
             self.assertGreater(cue["peak_ratio"], 0.5)
+
+
+class InkBleedFrameFlashTests(unittest.TestCase):
+    """ink_bleed / frame_flash正式型（2026-12-22）。"""
+
+    def test_ink_bleed_endpoints_and_rim(self):
+        a = Image.new("RGBA", (200, 320), (40, 60, 100, 255))
+        b = Image.new("RGBA", (200, 320), (20, 90, 70, 255))
+        transition = {"type": "ink_bleed"}
+        self.assertEqual(
+            transition_frame(a, b, 0, transition).getpixel((100, 160)),
+            (40, 60, 100, 255))
+        self.assertEqual(
+            transition_frame(a, b, 1, transition).getpixel((100, 160)),
+            (20, 90, 70, 255))
+        mid = transition_frame(a, b, 0.5, transition)
+        colors = {px[:3] for px in mid.getdata()}
+        # 前場面・次場面・インク色の縁が混ざっている。
+        self.assertIn((40, 60, 100), colors)
+        self.assertIn((20, 90, 70), colors)
+        self.assertTrue(any(r > 120 and g < 90 for r, g, _b in colors))
+        # rim=0 ならインク色は乗らない。
+        plain = transition_frame(a, b, 0.5,
+                                 {"type": "ink_bleed", "rim": 0})
+        self.assertFalse(any(r > 120 and g < 90
+                             for r, g, _b in
+                             (px[:3] for px in plain.getdata())))
+
+    def test_frame_flash_layer_and_face_guard(self):
+        from reelkit.production import (frame_flash_layer,
+                                        frame_flash_layout)
+        size = (360, 640)
+        overlay = {"type": "frame_flash", "lines": ["テスト文言"],
+                   "face_box": [0.3, 0.18, 0.7, 0.42]}
+        warnings = []
+        bundle, layout = frame_flash_layout(size, overlay, warnings)
+        self.assertEqual(warnings, [])
+        # 文言は顔範囲（y 115〜269）の下にある。
+        self.assertGreater(layout["box"][1], 0.42 * 640)
+        # フラッシュ中は枠が見え、終われば消える。
+        during = frame_flash_layer(size, overlay, bundle, 0.75)
+        inset = bundle["inset"]
+        self.assertGreater(during.getpixel((inset + 2, inset + 2))[3], 200)
+        after = frame_flash_layer(size, overlay, bundle, 1.5)
+        self.assertEqual(after.getpixel((inset + 2, inset + 2))[3], 0)
+        # 文字なしでも枠だけ出る。
+        bundle2, _ = frame_flash_layout(
+            size, {"type": "frame_flash"}, [])
+        layer2 = frame_flash_layer(
+            size, {"type": "frame_flash"}, bundle2, 0.75)
+        self.assertGreater(layer2.getpixel((inset + 2, inset + 2))[3], 200)
+
+    def test_validation_defaults_and_example(self):
+        from reelkit.production import transition_sfx_cues
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_ink_frame.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        transition = validated["segments"][0]["transition"]
+        self.assertEqual(transition["duration"], 0.9)
+        self.assertEqual(transition["direction"], "from_right")
+        self.assertEqual(transition["rim"], 0.55)
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["flashes"], 1)
+        self.assertEqual(overlay["flash_duration"], 0.7)
+        cues = transition_sfx_cues(validated)
+        self.assertEqual(len(cues), 1)
+        self.assertEqual(cues[0]["transition_type"], "ink_bleed")
+        self.assertLess(cues[0]["volume"], 0.2)
+        for bad in ({"type": "ink_bleed", "direction": "diagonal"},
+                    {"type": "ink_bleed", "rim": 2},
+                    {"type": "ink_bleed", "seed": "x"},
+                    {"type": "ink_bleed", "color": "pinkish"}):
+            recipe["segments"][0]["transition"] = bad
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=path.parent)
+        recipe["segments"][0]["transition"] = {"type": "ink_bleed"}
+        for bad in ({"type": "frame_flash", "flashes": 9},
+                    {"type": "frame_flash", "lines": []},
+                    {"type": "frame_flash", "position": "middle"},
+                    {"type": "frame_flash", "color": "pinkish"}):
+            recipe["segments"][0]["overlays"] = [bad]
+            with self.assertRaises(RecipeError):
+                validate_recipe(recipe, base_dir=path.parent)

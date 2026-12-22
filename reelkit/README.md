@@ -171,6 +171,25 @@ production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
 （転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
 作例は `examples/recipe_spin_stack_frames.json`。
 
+インクがにじんで場面が切り替わる正式型は production レシピの
+転換 `ink_bleed`（2026-12-22 追加）。ブロブ状ノイズ場の荒い境目で
+次場面が現れ、境目の縁にだけインク色（既定は赤）が乗る。
+`direction` は `from_right`（既定）/ `from_left` / `from_bottom` /
+`from_top`、`duration` 省略時0.9秒、`rim`（縁の色の強さ）省略時
+0.55（0で色なし）、`seed` でにじみの形を変えられる。文字は
+持たないのでテロップは `box_caption` 等を併用し、顔ガードは
+そちらの `face_box` で効かせる。転換whooshは柔らかい小さめ。
+
+写真の周りの枠が一瞬現れて消える正式型は production
+オーバーレイ `frame_flash`（2026-12-22 追加）。文言は任意
+（`lines` 配列か `text` 改行区切り、日本語可、フォント既定
+Zen Maru Gothic Black）で、文字なしなら枠だけのアクセントになる。
+`flash_start` 省略時0.4秒、`flash_duration` 省略時0.7秒、
+`flashes`（繰り返し回数）省略時1回。配置は安全ゾーン内・下寄り
+（`position: "top"` で上寄り）で、`face_box` を渡すと文言が顔を
+避け、枠が顔範囲に触れる場合は警告が出る。
+作例は `examples/recipe_ink_frame.json`。
+
 `end_card` の使い方:
 
 ```python
