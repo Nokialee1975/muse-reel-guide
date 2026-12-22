@@ -1100,3 +1100,28 @@ B判定だった spin_frame / stack_frames を production 転換として
 - 転換whoosh既定は着地ピーク（peak_ratio 0.65、volume 0.18/0.20）。
   回転は横でも縦でもないので明るさグライドは付けない。
 - 作例は `examples/recipe_spin_stack_frames.json`。
+
+## mask_text / panel_squeeze正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった mask_text / panel_squeeze（単体関数、Boosted
+オーガニックビューティ動画の色パネル演出）を production
+オーバーレイとして正式型化した。どちらも2行（細い上の行＋太い
+下の行、1行でも可）の日本語文言を自由入力できる。
+
+- mask_text: ベタ色の文字の上を色パネルが横切り、パネルに覆われた
+  間だけ文字が映像の窓になる。レシピ:
+  `"overlays": [{"type": "mask_text", "text": "静かな夜が\n好きなの。",
+  "start": 0.1, "duration": 2.9, "face_box": [0.35, 0.42, 0.65, 0.62]}]`。
+  既定は hold_solid 0.35秒・wipe_in 0.35秒・hold_mask 1.2秒・
+  wipe_out 0.35秒（合計が尺を超えたら比例で縮む）、direction
+  from_right（from_left可）、panel_color タン（単体実測値）。
+- panel_squeeze: 全画面の色パネル（上の行ティール・下の行黄色）が
+  上下から映像に押されて、上の行を含む帯だけが残る。既定は
+  hold 0.8秒・squeeze 0.7秒、panel_color / line_color / word_color
+  は単体実測値。残った帯はオーバーレイ終了まで出続ける。
+- 配置は安全ゾーン内・上寄り（position bottom可）で、face_box の
+  顔ガードと両立させる。ただしパネルが画面を覆う瞬間は顔も
+  隠れるので、冒頭フックや場面の切り替え所で使う（顔の見せ場の
+  最中には置かない）。
+- フォント既定は Zen Maru Gothic Black。作例は
+  `examples/recipe_mask_panel.json`。

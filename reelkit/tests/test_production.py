@@ -1971,3 +1971,79 @@ class CardSpinTransitionTests(unittest.TestCase):
             self.assertNotIn("pitch_glide_semitones", cue)
             # ピークは着地寄り（転換の後半）。
             self.assertGreater(cue["peak_ratio"], 0.5)
+
+
+class MaskPanelOverlayTests(unittest.TestCase):
+    """mask_text / panel_squeeze正式型（2026-12-22）: 色パネル演出。"""
+
+    def _recipe(self, overlay):
+        return {"output": {"width": 720, "height": 1280, "fps": 30},
+                "segments": [{"type": "solid", "color": [38, 52, 92],
+                              "duration": 4.0, "overlays": [overlay]}]}
+
+    def test_validation_defaults_and_rejects(self):
+        validated = validate_recipe(self._recipe(
+            {"type": "mask_text", "text": "静かな夜が\n好きなの。"}),
+            base_dir=".")
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["lines"], ["静かな夜が", "好きなの。"])
+        self.assertEqual(overlay["hold_solid"], 0.35)
+        self.assertEqual(overlay["hold_mask"], 1.2)
+        validated = validate_recipe(self._recipe(
+            {"type": "panel_squeeze", "line": "全部AIです",
+             "word": "Nokia Lee"}), base_dir=".")
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["lines"], ["全部AIです", "Nokia Lee"])
+        self.assertEqual(overlay["hold"], 0.8)
+        self.assertEqual(overlay["squeeze"], 0.7)
+        for bad in ({"type": "mask_text"},
+                    {"type": "mask_text", "text": "a\nb\nc"},
+                    {"type": "mask_text", "text": "a",
+                     "direction": "from_top"},
+                    {"type": "mask_text", "text": "a", "wipe_in": -1},
+                    {"type": "panel_squeeze", "text": "a",
+                     "panel_color": "pinkish"},
+                    {"type": "panel_squeeze", "text": "a",
+                     "position": "middle"}):
+            with self.assertRaises(RecipeError):
+                validate_recipe(self._recipe(bad), base_dir=".")
+
+    def test_mask_window_and_squeeze_band(self):
+        from reelkit.production import apply_overlay, panel_text_layout
+        face = [0.35, 0.42, 0.65, 0.62]
+        base = Image.new("RGBA", (720, 1280), (38, 52, 92, 255))
+        overlay = {"type": "mask_text", "lines": ["静かな夜が", "好きなの。"],
+                   "start": 0.0, "duration": 3.0, "face_box": face}
+        warnings = []
+        bundle, layout = panel_text_layout((720, 1280), overlay, warnings)
+        self.assertEqual(warnings, [])
+        # 文字は顔範囲（マージン込み上端 y≈422）より上
+        self.assertLess(layout["box"][3], 422)
+        # ベタ文字の間は隅が素の映像、パネルが覆うと隅がタン色
+        early = apply_overlay(base.copy(), overlay, 0.1, bundle)
+        covered = apply_overlay(base.copy(), overlay, 1.2, bundle)
+        self.assertEqual(early.getpixel((10, 10))[:3], (38, 52, 92))
+        self.assertEqual(covered.getpixel((10, 10))[:3], (231, 180, 115))
+        overlay = {"type": "panel_squeeze",
+                   "lines": ["全部AIです", "Nokia Lee"],
+                   "start": 0.0, "duration": 3.0, "face_box": face}
+        warnings = []
+        bundle, layout = panel_text_layout((720, 1280), overlay, warnings)
+        self.assertEqual(warnings, [])
+        full = apply_overlay(base.copy(), overlay, 0.2, bundle)
+        squeezed = apply_overlay(base.copy(), overlay, 2.0, bundle)
+        self.assertEqual(full.getpixel((10, 10))[:3], (231, 180, 115))
+        # 絞り込み後は隅が映像に戻り、帯の中はタン色のまま
+        self.assertEqual(squeezed.getpixel((10, 10))[:3], (38, 52, 92))
+        band_y = int((layout["band"][1] + layout["band"][3]) / 2)
+        self.assertEqual(squeezed.getpixel((10, band_y))[:3],
+                         (231, 180, 115))
+
+    def test_example_recipe_validates(self):
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_mask_panel.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        types = [o["type"] for seg in validated["segments"]
+                 for o in seg.get("overlays", [])]
+        self.assertEqual(types, ["mask_text", "panel_squeeze"])

@@ -100,7 +100,8 @@ CARD_SPIN_DEFAULT_FRAMES = {
 }
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title", "rainbow_lyric"}
+                 "chapter_title", "rainbow_lyric", "mask_text",
+                 "panel_squeeze"}
 
 # rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
 # 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
@@ -111,6 +112,18 @@ OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
 RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
 RAINBOW_LYRIC_DEFAULT_TILT = -3.0
 RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
+
+# mask_text / panel_squeeze正式型（2026-12-22）: どちらも単体関数
+# （boosted.mask_text / panel_squeeze、Boostedオーガニック
+# ビューティ動画の実測）の色パネル演出を production オーバーレイ化。
+# mask_text はパネルが横切る間だけ文字が映像の窓になり、
+# panel_squeeze は全画面パネルが上下から押されて中央の帯に残る。
+# 既定色は単体の実測値（タン/ティール/黄色）。パネルが画面を覆う
+# 瞬間は顔も隠れるため、冒頭フックや場面の切り替え所で使う。
+# 文字・残る帯の配置は face_box で顔を避ける。
+MASK_TEXT_DEFAULT_PANEL = (231, 180, 115, 255)
+PANEL_SQUEEZE_DEFAULT_LINE = (61, 196, 181, 255)
+PANEL_SQUEEZE_DEFAULT_WORD = (254, 214, 100, 255)
 
 
 class RecipeError(ValueError):
@@ -832,6 +845,54 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                     raise RecipeError(
                         f"segments[{i}].overlays[{j}].position は"
                         " top / bottom で指定してください")
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
+            if otype in ("mask_text", "panel_squeeze"):
+                lines = overlay.get("lines")
+                if lines is None and str(overlay.get("text", "")).strip():
+                    lines = str(overlay["text"]).split("\n")
+                if lines is None and (overlay.get("line")
+                                      or overlay.get("word")):
+                    lines = [str(overlay.get("line", "")),
+                             str(overlay.get("word", ""))]
+                if (not isinstance(lines, list) or not lines
+                        or len(lines) > 2
+                        or not all(isinstance(x, str) for x in lines)
+                        or not any(x.strip() for x in lines)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}] には text"
+                        "（改行で2行まで）か lines / line+word が必要です")
+                overlay["lines"] = [str(x) for x in lines]
+                for key in ("panel_color", "line_color", "word_color",
+                            "text_color"):
+                    parse_color(overlay.get(key), WHITE)
+                if overlay.get("position", "top") not in ("top", "bottom"):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].position は"
+                        " top / bottom で指定してください")
+                timing_keys = (("hold_solid", 0.35), ("wipe_in", 0.35),
+                               ("hold_mask", 1.2), ("wipe_out", 0.35)) \
+                    if otype == "mask_text" else \
+                    (("hold", 0.8), ("squeeze", 0.7))
+                for key, default in timing_keys:
+                    value = overlay.get(key, default)
+                    if not _is_number(value) or float(value) < 0:
+                        raise RecipeError(
+                            f"segments[{i}].overlays[{j}].{key} は"
+                            "0以上の秒数で指定してください")
+                    overlay[key] = float(value)
+                if otype == "mask_text" and overlay.get(
+                        "direction", "from_right") not in (
+                        "from_right", "from_left"):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].direction は"
+                        " from_right / from_left で指定してください")
                 face_box = overlay.get("face_box")
                 if face_box is not None and not (
                         isinstance(face_box, (list, tuple))
@@ -3281,11 +3342,13 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = chapter_title_layout(size, overlay, warnings)
     elif otype == "rainbow_lyric":
         _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
+    elif otype in ("mask_text", "panel_squeeze"):
+        _layer, layout = panel_text_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
-                          "lower_third / chapter_title / "
-                          f"rainbow_lyric です: {otype!r}")
+                          "lower_third / chapter_title / rainbow_lyric / "
+                          f"mask_text / panel_squeeze です: {otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3798,6 +3861,187 @@ def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
     return colored
 
 
+
+def panel_text_layout(size: tuple[int, int], overlay: dict[str, Any],
+                      warnings: list[str]):
+    """mask_text / panel_squeeze 共通の文字配置と描画用束。
+
+    2行（細い上の行＋太い下の行、1行だけでも可）を中央揃えで置く。
+    配置は安全ゾーン内・上寄り（position="bottom" で下寄り）で、
+    face_box があれば顔ガードと両立する位置を探す。panel_squeeze
+    の残る帯は上の行を含む高さで、帯の矩形も layout に入れる。
+    """
+    width, height = size
+    otype = overlay["type"]
+    lines = [str(x) for x in overlay.get("lines")
+             or str(overlay.get("text", "")).split("\n")]
+    scale = width / 720
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    word_size = int(overlay.get("font_size", round(112 * scale)))
+    while word_size > 24:
+        font_word = _font(overlay.get("font", JP_SANS_BOLD), word_size)
+        if all(probe.textlength(x, font=font_word) <= width * 0.88
+               for x in lines if x.strip()):
+            break
+        word_size = int(word_size * 0.9)
+    line_size = max(20, int(word_size * 0.45)) if len(lines) > 1 \
+        else word_size
+    font_line = _font(overlay.get("font", JP_SANS_BOLD), line_size)
+    fonts = [font_line, font_word][-len(lines):] if len(lines) > 1 \
+        else [font_word]
+    heights = [int(f.size * 1.25) for f in fonts]
+    block_h = sum(heights)
+    block_w = max((probe.textlength(x, font=f)
+                   for x, f in zip(lines, fonts) if x.strip()),
+                  default=width * 0.5)
+    center_ratio = float(overlay.get(
+        "center_ratio",
+        0.60 if overlay.get("position", "top") == "bottom" else 0.24))
+    try:
+        box_x, box_y, _rect = caption_safe_placement(
+            size, block_w, block_h, face_box=overlay.get("face_box"),
+            center_ratio=center_ratio)
+    except ValueError as exc:
+        warnings.append(f"{otype}の安全配置ができません: {exc}")
+        box_x, box_y = (width - block_w) / 2, height * center_ratio - block_h / 2
+    box_rect = [float(box_x), float(box_y),
+                float(box_x + block_w), float(box_y + block_h)]
+    if overlay.get("face_box") is not None and overlaps_face(
+            tuple(box_rect), overlay["face_box"], size):
+        warnings.append(f"{otype}の文字が顔範囲と重なっています")
+    # 文字マスク（行ごと）と帯（上の行を含む）
+    masks = []
+    y = box_y
+    line_rects = []
+    for text, font, h in zip(lines, fonts, heights):
+        mask = Image.new("L", size, 0)
+        if text.strip():
+            tw = probe.textlength(text, font=font)
+            ImageDraw.Draw(mask).text(
+                ((width - tw) / 2, y), text, font=font, fill=255)
+        masks.append(np.asarray(mask).astype(np.float32) / 255.0)
+        line_rects.append([float((width - probe.textlength(text, font=font)) / 2)
+                           if text.strip() else float(box_x),
+                           float(y),
+                           float((width + probe.textlength(text, font=font)) / 2)
+                           if text.strip() else float(box_x + block_w),
+                           float(y + h)])
+        y += h
+    band_h = heights[0] + round(24 * scale)
+    band_y0 = max(0.0, box_y - round(12 * scale))
+    band_rect = [0.0, float(band_y0), float(width),
+                 float(min(height, band_y0 + band_h))]
+    if otype == "panel_squeeze" and overlay.get("face_box") is not None \
+            and overlaps_face(tuple(band_rect), overlay["face_box"], size):
+        warnings.append("panel_squeezeの帯が顔範囲と重なっています")
+    layout = {"type": otype, "size": tuple(size), "box": box_rect,
+              "text": list(box_rect), "band": band_rect,
+              "lines": [{"text": t, "rect": r}
+                        for t, r in zip(lines, line_rects)]}
+    bundle = {"layout": layout, "masks": masks, "band_rect": band_rect}
+    return bundle, layout
+
+
+def _panel_timing(overlay: dict[str, Any], keys: tuple[str, ...],
+                  duration: float) -> list[float]:
+    """演出の各区間秒。合計が尺を超えたら比例で縮める。"""
+    defaults = {"hold_solid": 0.35, "wipe_in": 0.35, "hold_mask": 1.2,
+                "wipe_out": 0.35, "hold": 0.8, "squeeze": 0.7}
+    values = [float(overlay.get(k, defaults.get(k, 0))) for k in keys]
+    total = sum(values)
+    if total > duration and total > 0:
+        values = [v * duration / total for v in values]
+    return values
+
+
+def mask_text_frame(frame: Image.Image, overlay: dict[str, Any],
+                    bundle: dict[str, Any], t: float) -> Image.Image:
+    """mask_text の時刻 t の絵。パネル外はベタ文字、パネル内は窓。"""
+    width, height = frame.size
+    duration = float(overlay.get("duration", 3.0))
+    hold, wipe_in, hold_mask, wipe_out = _panel_timing(
+        overlay, ("hold_solid", "wipe_in", "hold_mask", "wipe_out"),
+        duration)
+    panel = np.array(parse_color(
+        overlay.get("panel_color"), MASK_TEXT_DEFAULT_PANEL)[:3],
+        dtype=np.float32)
+    photo = np.asarray(frame.convert("RGB")).astype(np.float32)
+    mask = np.maximum.reduce(bundle["masks"]) if bundle["masks"] \
+        else np.zeros((height, width), dtype=np.float32)
+    base = photo * (1 - mask[..., None]) + panel * mask[..., None]
+    t_in_end, t_out_start = hold + wipe_in, hold + wipe_in + hold_mask
+    t_out_end = t_out_start + wipe_out
+    if t < hold:
+        cover = 0.0
+    elif t < t_in_end:
+        cover = ease_in_out((t - hold) / wipe_in) if wipe_in else 1.0
+    elif t < t_out_start:
+        cover = 1.0
+    elif t < t_out_end:
+        cover = 1.0 - (ease_in_out((t - t_out_start) / wipe_out)
+                       if wipe_out else 1.0)
+    else:
+        cover = 0.0
+    out = base
+    if cover > 0:
+        pm = np.zeros((height, width), dtype=np.float32)
+        edge = int(width * cover)
+        if overlay.get("direction", "from_right") == "from_right":
+            # 右から入って左へ抜ける: 入りは右側、抜けは左側が残る
+            if t < t_out_start:
+                pm[:, width - edge:] = 1.0
+            else:
+                pm[:, :edge] = 1.0
+        else:
+            if t < t_out_start:
+                pm[:, :edge] = 1.0
+            else:
+                pm[:, width - edge:] = 1.0
+        panel_region = panel * (1 - mask[..., None]) \
+            + photo * mask[..., None]
+        out = base * (1 - pm[..., None]) + panel_region * pm[..., None]
+    result = Image.fromarray(
+        np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+    if fade_out < 1:
+        result = Image.blend(frame.convert("RGBA"), result, fade_out)
+    return result
+
+
+def panel_squeeze_frame(frame: Image.Image, overlay: dict[str, Any],
+                        bundle: dict[str, Any], t: float) -> Image.Image:
+    """panel_squeeze の時刻 t の絵。全画面→帯へ絞り、帯が残る。"""
+    width, height = frame.size
+    duration = float(overlay.get("duration", 3.0))
+    hold, squeeze = _panel_timing(overlay, ("hold", "squeeze"), duration)
+    panel = np.array(parse_color(
+        overlay.get("panel_color"), MASK_TEXT_DEFAULT_PANEL)[:3],
+        dtype=np.float32)
+    colors = [np.array(parse_color(
+        overlay.get(k), d)[:3], dtype=np.float32)
+        for k, d in (("line_color", PANEL_SQUEEZE_DEFAULT_LINE),
+                     ("word_color", PANEL_SQUEEZE_DEFAULT_WORD))]
+    if len(bundle["masks"]) == 1:
+        colors = colors[1:]
+    photo = np.asarray(frame.convert("RGB")).astype(np.float32)
+    u = ease_in_out(clamp01((t - hold) / squeeze)) if squeeze else 1.0
+    band = bundle["band_rect"]
+    y_top = int(band[1] * u)
+    y_bot = int(height - (height - band[3]) * u)
+    pm = np.zeros((height, width), dtype=np.float32)
+    pm[y_top:y_bot, :] = 1.0
+    out = photo * (1 - pm[..., None]) + panel * pm[..., None]
+    for mask, color in zip(bundle["masks"], colors):
+        m = mask * pm
+        out = out * (1 - m[..., None]) + color * m[..., None]
+    result = Image.fromarray(
+        np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+    if fade_out < 1:
+        result = Image.blend(frame.convert("RGBA"), result, fade_out)
+    return result
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -4166,6 +4410,10 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
             frame.alpha_composite(_with_alpha(
                 rainbow_lyric_layer(frame.size, overlay, layer, t),
                 fade_out))
+    elif otype == "mask_text":
+        return mask_text_frame(frame, overlay, layer, t)
+    elif otype == "panel_squeeze":
+        return panel_squeeze_frame(frame, overlay, layer, t)
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
         # 読ませ、薄れて去る）。章札も名前札も同じ動きでそろえる。
@@ -4738,6 +4986,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "rainbow_lyric":
                 layer, layout = rainbow_lyric_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] in ("mask_text", "panel_squeeze"):
+                layer, layout = panel_text_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

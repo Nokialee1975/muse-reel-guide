@@ -171,6 +171,26 @@ production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
 （転換中は顔がカードと一緒に回るため、テロップは前後が安全）。
 作例は `examples/recipe_spin_stack_frames.json`。
 
+色パネルの演出2型は production オーバーレイ `mask_text` /
+`panel_squeeze`（2026-12-22 追加）。どちらも2行（細い上の行＋
+太い下の行、1行でも可）の日本語文言を自由入力できる。
+mask_text はベタ色の文字の上を色パネルが横切り、覆われた間だけ
+文字が映像の窓になる（既定 ベタ0.35秒＋入り0.35秒＋窓1.2秒＋
+抜け0.35秒、右から入って左へ抜ける）。panel_squeeze は全画面の
+色パネルが上下から押されて上の行を含む帯だけが残る（既定
+hold 0.8秒＋squeeze 0.7秒）。既定色は単体関数の実測値
+（タン／ティール／黄色）。配置は安全ゾーン内・上寄りで
+`face_box` の顔ガードと両立させるが、パネルが画面を覆う瞬間は
+顔も隠れるため冒頭フックや切り替え所で使う。
+作例は `examples/recipe_mask_panel.json`。
+
+```json
+{"type": "image", "source": "photo1.jpg", "duration": 3.2,
+ "overlays": [{"type": "mask_text", "text": "静かな夜が\n好きなの。",
+               "start": 0.1, "duration": 2.9,
+               "face_box": [0.35, 0.42, 0.65, 0.62]}]}
+```
+
 `end_card` の使い方:
 
 ```python
