@@ -1056,3 +1056,24 @@ B判定だった color_wash を production 転換として正式型化した。
   縦方向は明るさグライド付き（from_bottom +8 / from_top -8半音）。
 - 単体関数 color_wash の tint 既定も0.45、サンプル文言は日本語化。
 - 作例は `examples/recipe_color_wash.json`。
+
+## rainbow_lyric正式型（2026-12-22、スキル毎日育成・ゴー担当）
+
+B判定だった rainbow_lyric（単体関数、黒背景＋グレイン）を
+productionオーバーレイとして正式型化した。1語ずつ左から増える
+虹色グラデーションの1行を、箱なし・傾き-3度・影付きで写真／
+動画の上に重ねる。keyword_caption（箱＋キーワード強調・
+ナレーション連動）とは役割を分け、こちらは歌詞・フレーズの
+見せ場用。
+
+- レシピ: `"overlays": [{"type": "rainbow_lyric",
+  "words": ["静かな", "夜が、", "好きなの。"], "start": 0.2,
+  "duration": 3.4, "face_box": [0.3, 0.35, 0.7, 0.62]}]`。
+  text（空白区切り）でも可。
+- 既定: word_interval 0.55秒、tilt -3度、hue_period 4秒、
+  font Zen Maru Gothic Black、position top（bottom可）。
+- 短いフレーズは文字を縮めて1行に収め（下限40px相当）、それでも
+  安全ゾーン幅（88%）を超える長い行は左へスクロールして最新語を
+  見せる。配置は安全ゾーン内で face_box の顔ガードと両立させる。
+- 単体関数（lyrics.rainbow_lyric）は黒背景のリリックビデオ素材
+  として残す。作例は `examples/recipe_rainbow_lyric.json`。

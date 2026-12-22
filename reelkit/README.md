@@ -135,6 +135,30 @@ color_wash("out.mp4",
 - 転換whooshを有効にすると、柔らかい小さめの音が幕の中央に付く。
   縦方向（`from_bottom` / `from_top`）は明るさグライド付き。
 
+写真・動画の上に歌詞・ナレーションの言葉を逐次出す正式型は
+production オーバーレイ `rainbow_lyric`（2026-12-22 追加）。
+単体関数 `rainbow_lyric`（黒背景＋グレイン）の「1語ずつ増える
+虹色グラデーション行」を、箱なし・傾き・影付きで場面の上に重ねる。
+短いフレーズは文字を縮めて1行に収め、それでも超える長い行は
+左へスクロールして最新語を見せる。
+箱＋キーワード強調の `keyword_caption` とは役割が違う
+（こちらは歌詞行の見せ場用）。
+
+```json
+{"type": "image", "source": "photo1.jpg", "duration": 4.0,
+ "overlays": [{"type": "rainbow_lyric",
+               "words": ["静かな", "夜が、", "好きなの。"],
+               "start": 0.2, "duration": 3.4, "word_interval": 0.55,
+               "face_box": [0.3, 0.35, 0.7, 0.62]}]}
+```
+
+- 言葉は `words`（配列）か `text`（空白区切り。日本語は空白で
+  区切って渡す）。`word_interval` 省略時0.55秒、`tilt` 省略時-3度、
+  `hue_period`（虹1周）省略時4秒。
+- 配置は安全ゾーン内・上寄り（`position: "bottom"` で下寄り）。
+  `face_box` を渡すと顔ガードと両立する位置を探す。
+- フォント既定は Zen Maru Gothic Black（`font` で6択から変更可）。
+
 `end_card` の使い方:
 
 ```python

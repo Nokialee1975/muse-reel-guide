@@ -1844,3 +1844,61 @@ class ColorWashTransitionTests(unittest.TestCase):
         self.assertLess(defaults["volume"], 0.22)
         self.assertEqual(transition_pitch_glide(
             {"type": "color_wash", "direction": "from_top"}), -8.0)
+
+
+class RainbowLyricOverlayTests(unittest.TestCase):
+    """rainbow_lyric正式型（2026-12-22）: productionオーバーレイ。"""
+
+    def _recipe(self, overlay):
+        return {"output": {"width": 720, "height": 1280, "fps": 30},
+                "segments": [{"type": "solid", "color": [38, 52, 92],
+                              "duration": 4.0, "overlays": [overlay]}]}
+
+    def test_validation_defaults_and_rejects(self):
+        validated = validate_recipe(self._recipe(
+            {"type": "rainbow_lyric", "text": "静かな 夜が、 好きなの。"}),
+            base_dir=".")
+        overlay = validated["segments"][0]["overlays"][0]
+        self.assertEqual(overlay["words"], ["静かな", "夜が、", "好きなの。"])
+        self.assertEqual(overlay["word_interval"], 0.55)
+        self.assertEqual(overlay["tilt"], -3.0)
+        self.assertEqual(overlay["hue_period"], 4.0)
+        for bad in ({"type": "rainbow_lyric"},
+                    {"type": "rainbow_lyric", "words": []},
+                    {"type": "rainbow_lyric", "words": ["a"],
+                     "word_interval": 0},
+                    {"type": "rainbow_lyric", "words": ["a"], "tilt": 40},
+                    {"type": "rainbow_lyric", "words": ["a"],
+                     "position": "middle"}):
+            with self.assertRaises(RecipeError):
+                validate_recipe(self._recipe(bad), base_dir=".")
+
+    def test_words_accumulate_and_face_guard(self):
+        from reelkit.production import (apply_overlay, rainbow_lyric_layout)
+        overlay = {"type": "rainbow_lyric",
+                   "words": ["静かな", "夜が、", "好きなの。"],
+                   "start": 0.0, "duration": 3.0,
+                   "face_box": [0.3, 0.35, 0.7, 0.62]}
+        warnings = []
+        bundle, layout = rainbow_lyric_layout((720, 1280), overlay,
+                                              warnings)
+        self.assertEqual(warnings, [])
+        # 顔範囲（y 448〜794）と行が重ならない
+        self.assertLess(layout["box"][3], 0.35 * 1280)
+        base = Image.new("RGBA", (720, 1280), (38, 52, 92, 255))
+        early = apply_overlay(base.copy(), overlay, 0.05, bundle)
+        late = apply_overlay(base.copy(), overlay, 1.6, bundle)
+        def changed(img):
+            return sum(1 for px in img.getdata()
+                       if px[:3] != (38, 52, 92))
+        self.assertGreater(changed(early), 0)
+        self.assertGreater(changed(late), changed(early))
+
+    def test_example_recipe_validates(self):
+        path = (Path(__file__).resolve().parent.parent
+                / "examples" / "recipe_rainbow_lyric.json")
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        validated = validate_recipe(recipe, base_dir=path.parent)
+        types = [o["type"] for seg in validated["segments"]
+                 for o in seg.get("overlays", [])]
+        self.assertEqual(types, ["rainbow_lyric", "rainbow_lyric"])

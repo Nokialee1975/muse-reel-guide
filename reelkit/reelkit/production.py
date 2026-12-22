@@ -81,7 +81,17 @@ COLOR_WASH_DIRECTIONS = ("from_left", "from_right",
                          "from_bottom", "from_top")
 OVERLAY_TYPES = {"box_caption", "slide_in_title", "cta_rise", "annotation",
                  "progress_segments", "keyword_caption", "lower_third",
-                 "chapter_title"}
+                 "chapter_title", "rainbow_lyric"}
+
+# rainbow_lyric正式型（2026-12-22）: 単体関数（lyrics.rainbow_lyric、
+# 黒背景＋グレイン）の「1語ずつ増える虹色グラデーション行」を
+# productionオーバーレイ化。箱なし・傾き・はみ出しスクロールで、
+# keyword_caption（箱＋キーワード強調・ナレーション連動）とは
+# 役割を分ける。既定値は単体関数の実測寄り（間隔0.55秒・傾き-3度・
+# 虹1周4秒）。
+RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL = 0.55
+RAINBOW_LYRIC_DEFAULT_TILT = -3.0
+RAINBOW_LYRIC_DEFAULT_HUE_PERIOD = 4.0
 
 
 class RecipeError(ValueError):
@@ -758,6 +768,51 @@ def validate_recipe(recipe: dict[str, Any], base_dir: str | Path = ".") -> dict[
                 for key in ("text_color", "accent_color", "dim_color",
                             "box_color"):
                     parse_color(overlay.get(key), WHITE)
+                face_box = overlay.get("face_box")
+                if face_box is not None and not (
+                        isinstance(face_box, (list, tuple))
+                        and len(face_box) == 4
+                        and all(_is_number(v) for v in face_box)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].face_box は"
+                        "正規化した4数値で指定してください")
+            if otype == "rainbow_lyric":
+                # 言葉は words（配列）か text（空白区切り）。日本語は
+                # 空白で区切って渡す（例 "静かな 夜が、 好きなの。"）。
+                words = overlay.get("words")
+                if words is None and str(overlay.get("text", "")).strip():
+                    words = str(overlay["text"]).split()
+                if (not isinstance(words, list) or not words
+                        or not all(isinstance(w, str) and w.strip()
+                                   for w in words)):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}] には words（文字列の"
+                        "配列）か text（空白区切り）が必要です")
+                overlay["words"] = [str(w) for w in words]
+                interval = overlay.get(
+                    "word_interval", RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL)
+                if not _is_number(interval) or float(interval) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].word_interval は"
+                        "正の秒数で指定してください")
+                overlay["word_interval"] = float(interval)
+                tilt = overlay.get("tilt", RAINBOW_LYRIC_DEFAULT_TILT)
+                if not _is_number(tilt) or not -15 <= float(tilt) <= 15:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].tilt は"
+                        "-15〜15度で指定してください")
+                overlay["tilt"] = float(tilt)
+                hue_period = overlay.get(
+                    "hue_period", RAINBOW_LYRIC_DEFAULT_HUE_PERIOD)
+                if not _is_number(hue_period) or float(hue_period) <= 0:
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].hue_period は"
+                        "正の秒数で指定してください")
+                overlay["hue_period"] = float(hue_period)
+                if overlay.get("position", "top") not in ("top", "bottom"):
+                    raise RecipeError(
+                        f"segments[{i}].overlays[{j}].position は"
+                        " top / bottom で指定してください")
                 face_box = overlay.get("face_box")
                 if face_box is not None and not (
                         isinstance(face_box, (list, tuple))
@@ -3169,10 +3224,13 @@ def overlay_layout(size: tuple[int, int], overlay: dict[str, Any],
         _layer, layout = lower_third_layout(size, overlay, warnings)
     elif otype == "chapter_title":
         _layer, layout = chapter_title_layout(size, overlay, warnings)
+    elif otype == "rainbow_lyric":
+        _layer, layout = rainbow_lyric_layout(size, overlay, warnings)
     else:
         raise RecipeError("実配置を取れるのは box_caption / "
                           "slide_in_title / keyword_caption / "
-                          f"lower_third / chapter_title です: {otype!r}")
+                          "lower_third / chapter_title / "
+                          f"rainbow_lyric です: {otype!r}")
     return {k: v for k, v in layout.items() if not k.startswith("_")}
 
 
@@ -3546,6 +3604,145 @@ def keyword_caption_layout(size: tuple[int, int], overlay: dict[str, Any],
     return bundle, layout
 
 
+def rainbow_lyric_layout(size: tuple[int, int], overlay: dict[str, Any],
+                         warnings: list[str]):
+    """rainbow_lyric の実配置と描画用束（2026-12-22正式型）。
+
+    1語ずつ左から増える虹色グラデーションの1行。箱は持たず、傾きと
+    影で写真の上でも読めるようにする。行が安全ゾーン幅を超えたら
+    左へスクロールして最新語を見せる（単体関数と同じ挙動）。
+    配置は安全ゾーン内・上寄り（position="bottom" で下寄り）で、
+    face_box があれば顔ガードと両立する位置を探す。
+    """
+    width, height = size
+    words = [str(w) for w in overlay.get("words")
+             or str(overlay.get("text", "")).split()]
+    font_size = int(overlay.get(
+        "font_size", max(28, round(64 * width / 720))))
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    # 短いフレーズはスクロールさせず、まず文字を縮めて1行に収める
+    # （下限40px相当）。それでも収まらない長い行だけスクロールする。
+    min_size = int(overlay.get("min_font_size", max(20, round(40 * width / 720))))
+    while True:
+        font = _font(overlay.get("font", JP_SANS_BOLD), font_size)
+        gap = font_size * 0.45
+        widths = [probe.textlength(w, font=font) for w in words]
+        total_w = sum(widths) + gap * max(0, len(words) - 1)
+        if total_w <= width * 0.88 or font_size <= min_size:
+            break
+        font_size = max(min_size, int(font_size * 0.9))
+    line_h = font_size * 1.25
+    visible_w = min(total_w, width * 0.88)
+    center_ratio = float(overlay.get(
+        "center_ratio",
+        0.60 if overlay.get("position", "top") == "bottom" else 0.24))
+    if "x" in overlay or "y" in overlay:
+        box_x = float(overlay.get("x", (width - visible_w) / 2))
+        box_y = float(overlay.get("y", height * center_ratio - line_h / 2))
+    else:
+        try:
+            box_x, box_y, _rect = caption_safe_placement(
+                size, visible_w, line_h,
+                face_box=overlay.get("face_box"),
+                center_ratio=center_ratio)
+        except ValueError as exc:
+            warnings.append(f"rainbow_lyricの安全配置ができません: {exc}")
+            box_x = (width - visible_w) / 2
+            box_y = height * center_ratio - line_h / 2
+    box_rect = [float(box_x), float(box_y),
+                float(box_x + visible_w), float(box_y + line_h)]
+    if overlay.get("face_box") is not None and overlaps_face(
+            tuple(box_rect), overlay["face_box"], size):
+        warnings.append("rainbow_lyricが顔範囲と重なっています")
+    layout = {"type": "rainbow_lyric", "size": tuple(size),
+              "box": box_rect, "text": list(box_rect),
+              "lines": [{"text": " ".join(words), "rect": list(box_rect)}],
+              "words": words, "_font": font}
+    bundle = {"layout": layout, "words": words, "widths": widths,
+              "gap": gap, "total_w": total_w, "font": font,
+              "font_size": font_size}
+    return bundle, layout
+
+
+def _rainbow_strip(width: int, phase: float) -> np.ndarray:
+    """左→右に虹色が流れる (width, 3) uint8。単体関数と同じ彩度・明度。"""
+    import colorsys
+    hues = (np.linspace(0, 1, width, endpoint=False) + phase) % 1.0
+    rgb = np.empty((width, 3), dtype=np.uint8)
+    for i, hue in enumerate(hues):
+        r, g, b = colorsys.hsv_to_rgb(float(hue), 0.85, 0.95)
+        rgb[i] = (int(r * 255), int(g * 255), int(b * 255))
+    return rgb
+
+
+def rainbow_lyric_layer(size: tuple[int, int], overlay: dict[str, Any],
+                        bundle: dict[str, Any], t: float) -> Image.Image:
+    """時刻 t（オーバーレイ内秒）の rainbow_lyric 透明レイヤー。"""
+    width, height = size
+    words = bundle["words"]
+    interval = float(overlay.get(
+        "word_interval", RAINBOW_LYRIC_DEFAULT_WORD_INTERVAL))
+    shown = sum(1 for k in range(len(words)) if t >= k * interval)
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    if not shown:
+        return layer
+    font = bundle["font"]
+    gap = bundle["gap"]
+    widths = bundle["widths"]
+    cum = []
+    tot = 0.0
+    for wd in widths:
+        tot += wd + gap
+        cum.append(tot - gap)
+    line_w = cum[shown - 1]
+    max_w = width * 0.88
+    box = bundle["layout"]["box"]
+    # 中央寄せ。はみ出したら左へスクロール（最新語を右端に残す）。
+    # スクロールは語の登場に合わせて滑らかに寄せる。
+    if line_w <= max_w:
+        x0 = box[0] + (max_w - line_w) / 2 if bundle["total_w"] > max_w \
+            else (width - line_w) / 2
+    else:
+        target = box[0] + max_w - line_w
+        prev_w = cum[shown - 2] if shown >= 2 else line_w
+        prev = box[0] + max_w - prev_w if prev_w > max_w else \
+            (width - prev_w) / 2
+        p = ease_out_cubic(clamp01((t - (shown - 1) * interval) / 0.3))
+        x0 = prev + (target - prev) * p
+    y = box[1]
+    mask = Image.new("L", size, 0)
+    dm = ImageDraw.Draw(mask)
+    x = x0
+    for k in range(shown):
+        # 語ごとに短くフェードイン（登場の切れ目を見せる）
+        a = int(255 * clamp01((t - k * interval) / 0.12))
+        dm.text((x, y), words[k], font=font, fill=a)
+        x += widths[k] + gap
+    tilt = float(overlay.get("tilt", RAINBOW_LYRIC_DEFAULT_TILT))
+    if tilt:
+        mask = mask.rotate(
+            tilt, center=(width // 2, int(y + bundle["font_size"] / 2)),
+            resample=Image.BICUBIC)
+    m = np.asarray(mask).astype(np.float32) / 255.0
+    hue_period = float(overlay.get(
+        "hue_period", RAINBOW_LYRIC_DEFAULT_HUE_PERIOD))
+    strip = _rainbow_strip(width, t / hue_period)
+    out = np.zeros((height, width, 4), dtype=np.uint8)
+    out[..., :3] = strip[None, :, :]
+    out[..., 3] = (m * 255).astype(np.uint8)
+    colored = Image.fromarray(out, "RGBA")
+    if overlay.get("shadow", True):
+        shadow = Image.new("RGBA", size, (0, 0, 0, 0))
+        sh = np.zeros((height, width, 4), dtype=np.uint8)
+        sh[..., 3] = (m * 170).astype(np.uint8)
+        shadow.alpha_composite(
+            Image.fromarray(sh, "RGBA").filter(
+                ImageFilter.GaussianBlur(3)), (2, 3))
+        shadow.alpha_composite(colored)
+        return shadow
+    return colored
+
+
 def lower_third_layout(size: tuple[int, int], overlay: dict[str, Any],
                        warnings: list[str]):
     """名前・肩書き／出典の札（lower_third）の静止レイヤーと実配置。
@@ -3908,6 +4105,12 @@ def apply_overlay(frame: Image.Image, overlay: dict[str, Any], local_t: float,
                              int((rect[0] + rect[2] + underline_w) / 2),
                              int(y + max(3.0, frame.height * 0.006))],
                             radius=3, fill=color)
+    elif otype == "rainbow_lyric":
+        fade_out = 1 - clamp01((t - (duration - 0.3)) / 0.3)
+        if fade_out > 0:
+            frame.alpha_composite(_with_alpha(
+                rainbow_lyric_layer(frame.size, overlay, layer, t),
+                fade_out))
     elif otype in ("lower_third", "chapter_title"):
         # 札は同じ位置・同じ入り方を繰り返す（入り、静止して
         # 読ませ、薄れて去る）。章札も名前札も同じ動きでそろえる。
@@ -4391,6 +4594,10 @@ class SegmentRuntime:
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "chapter_title":
                 layer, layout = chapter_title_layout(
+                    self.size, overlay, self.warnings)
+                self.overlay_layouts[j] = layout
+            elif overlay["type"] == "rainbow_lyric":
+                layer, layout = rainbow_lyric_layout(
                     self.size, overlay, self.warnings)
                 self.overlay_layouts[j] = layout
             elif overlay["type"] == "progress_segments":

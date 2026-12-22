@@ -1,0 +1,16 @@
+{"name": "rainbow_lyric正式型の作例（素材不要、solidのみ。実制作では写真/動画セグメントに差し替え、face_boxで顔を避ける）",
+ "output": {"width": 720, "height": 1280, "fps": 30},
+ "segments": [
+  {"type": "solid", "color": [38, 52, 92], "duration": 4.0,
+   "overlays": [
+    {"type": "rainbow_lyric", "words": ["静かな", "夜が、", "好きなの。"],
+     "start": 0.2, "duration": 3.4, "word_interval": 0.55,
+     "face_box": [0.3, 0.35, 0.7, 0.62]}]},
+  {"type": "solid", "color": [24, 68, 64], "duration": 4.0,
+   "overlays": [
+    {"type": "rainbow_lyric",
+     "text": "色が 流れて 言葉が 増えていく 虹の 行だよ",
+     "start": 0.2, "duration": 3.4, "position": "bottom",
+     "face_box": [0.35, 0.28, 0.65, 0.5]}]},
+  {"type": "end_card", "duration": 3.0, "title": "Nokia Lee",
+   "handle": "@nokia_lee_", "subtitle": "ちなみに、全部AIです。"}]}
