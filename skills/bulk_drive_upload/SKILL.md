@@ -36,6 +36,9 @@
 - Classify each file as new, same name and size (skip candidate), or same name different size (needs a decision). Never silently overwrite the third class.
 - Report the diff (missing, extra, size mismatch), not only the total count. A matching count can hide duplicates and stale versions.
 - On resume, start from the manifest diff and do not re-upload files that already match.
+- After an ambiguous timeout, check the destination against the manifest before retrying. A blind re-upload can create a duplicate of a file that already landed.
+- Retry only retryable failures (network errors, 408, 429, 5xx) with truncated exponential backoff and jitter. Stop and report other 4xx errors instead of retrying a request that will stay wrong.
+- Keep upload concurrency small and fixed for the batch; raising parallelism to catch up after a stall invites rate limits. Example: 3 parallel uploads, backoff 1s, 2s, 4s with jitter, capped.
 
 ## Available connectors
 

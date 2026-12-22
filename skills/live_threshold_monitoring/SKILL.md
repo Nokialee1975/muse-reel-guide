@@ -23,6 +23,9 @@
 - Record each value's fetch time and a freshness limit. Never alert from a stale value; report it as unconfirmed instead.
 - Persist alerted levels and re-arm state to a file, so a restart does not re-send the same alert.
 - When one check jumps over several levels at once, send one combined summary, not one alert per level.
+- Require a confirmation count or dwell time before alerting when single readings are noisy, and state the added detection delay it buys. Example: alert only after 2 consecutive checks beyond the level, so one stray tick sends nothing.
+- Size the hysteresis band wider than the value's normal short-term wiggle; a band narrower than the wiggle still flaps.
+- Key each firing by rule plus observation time and record the key before sending, so a retry or overlapping run does not send the same alert twice.
 
 ## Report batch progress on a fixed cadence
 
