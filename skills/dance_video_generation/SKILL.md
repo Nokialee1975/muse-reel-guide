@@ -39,21 +39,36 @@ AIキャラクターが踊る9:16縦動画を、顔の同一性を保ったま�
 - 禁止は抽象語ではなく、実際に起きる崩れを具体名で書く（2026-12-15のダンス試行プロンプトから取り込み）。「崩れないで」ではなく、換顔・五官の漂移、関節の反折、指の増殖、手が体を貫通する、足が滑る・浮く、長時間の同じ胯振りの反復、頭を触る・髪を撫でる動作の繰り返し、親指立て・指ハートのような決まり手の混入、カメラの移動と頭・靴の裁切、のように名指しする。ただし全部を毎回並べるのではなく、その振付で起きやすい崩れだけを選んで短く足す。列挙が長くなると肯定形の指定が埋もれる。
 - 衣装・髪・靴・床は振付の一部として指定する。脚の動きが見える衣装（ロングスカートは脚を隠す）、顔に髪がかからない髪型、滑らない靴と床、背景は単純にして体の輪郭が読めるようにする。レンズ感は1クリップにつき1つだけ指定し、画角を変える場合は別クリップとして書き分ける。
 - 開始ポーズは中立の立ち姿か、動き出しの直前の姿勢にする。決めポーズから始めると、そこから動き出すまでの静止が入って尺を食う。
+- 動きの質の対比を設計する（2026-12-15のダンス試行プロンプトから取り込み）。柔らかく流れるウェーブと、重拍で干脆に止まる停頓を交互に置くと、同じ質の動きが続く反復感が消える。局面ごとに「流れる／止まる」のどちらかを決めて書く。
+- 表情と視線の演技指定を全身区間にも入れる。自信があり克制した表情、視線はカメラと互動、自然な瞬き、誇張した表情はしない、のように書く。顔アップ区間だけに表情を任せると、全身区間の顔が無表情に寄る。
+- 局面には名前のあるモチーフを割り当てる。S字ウェーブ、8字律動、肩の律動、上下半身の反向の捻り、肩の交互の弾み、のように語彙として持っておき、局面ごとに1つ選ぶ。モチーフ名だけに頼らず、発力の接続と手の通り道も併記する。
+- ジャンル名で動きの質の方向を付ける。有名な振付を名前で呼ぶのは使わないが、韓系Jazz Funk＋Hip Hop律動＋Body Waveのようなジャンル名は質の指定として使える。ジャンル名を書いたら、局面の動きそのものも必ず描写する。
+- 実写質感を指定する。スマホ後置カメラの質感、自然な皮膚の質感、軽い運動模糊、環境光、のように書くと、CG的な滑らかさに寄るのを抑えられる。フレームレート指定（24fps等）はツールが受け付ける場合だけ入れる。
+- プロンプトの最後に優先順位を明示する。人物の一致性、舞蹈の自然さ、重心の安定、節奏、のように順位を付けると、指定が競合した時にどれを守るかが伝わる。
+- 音楽なし・無音で生成する場合も「内在のリズムで踊る」と書く。無音指定だけだと動きまで止まることがあるため、音の指定と動きの節奏の指定は分けて書く。
+- 開始の入り方まで書く。参照画像の自然な立ち姿から直接入り、膝を軽く曲げて重心を落とすところを最初の局面にする。静止から急に踊り出すと最初の1秒が浮く。
 
 ## プロンプトの型（Flow・8秒・全身の例）
 
 固定文は英語で用意し、クリップごとに一字一句同じものを使う。変えるのは局面の行だけにする。
 
 ```text
-Static camera, full-body shot, vertical 9:16. A young Japanese woman with [髪型・特徴2〜3点],
+Static camera, full-body shot, vertical 9:16, shot on a phone rear camera, natural skin texture,
+slight motion blur. A young Japanese woman with [髪型・特徴2〜3点],
 wearing [衣装], [靴], dancing in [場所], [光1つ]. Keep her face, hairstyle and outfit unchanged.
-0-2s: she shifts her weight and steps side to side, knees soft.
-2-4s: a wave flows from her hips through her chest to her shoulders.
-4-6s: arm isolation, forearms circling, small change of direction.
+[ジャンル名、例：K-pop jazz funk with hip-hop groove and body waves]. Confident, restrained
+expression, eyes interacting with the camera, natural blinking. She dances to an internal rhythm.
+0-2s: from a natural standing pose she bends her knees slightly and sinks her weight,
+hands sliding up her sides from her outer thighs to her waist.
+2-4s: a flowing S-wave travels from her shoulders through her chest and waist to her hips,
+then a sharp stop on the beat, head tilted, eyes on camera.
+4-6s: continuous weight shifts left and right, figure-eight hip movement driven by her knees,
+upper body counter-twisting, one hand on her waist, the other arm extending up her side and falling.
 6-8s: she steps into the next move without stopping, ending in a neutral standing pose
 (or, for a closing clip, a defined final pose: weight on one leg, hip pushed to the side,
 one hand on her waist, the other resting on her outer thigh, eyes on camera, still breathing).
 Clean image with no subtitles, no text, no logo, no watermark. No dialogue, no singing.
+Priority: identity consistency first, then natural dance movement, stable weight, and rhythm.
 ```
 
 - 局面は2秒ごとを基本にし、尺が4秒なら局面を2つに減らす。局面を詰め込むと1つ1つが薄くなって反復運動に戻る。
