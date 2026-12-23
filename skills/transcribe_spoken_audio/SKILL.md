@@ -1,68 +1,4 @@
-# Transcribe Spoken Audio
-
-Two uses share this skill. Pick the part that matches the job; the transcription
-settings in Part B (silence hallucination, local runtime, resumable batch) also
-apply to Part A batch work.
-
-## Part A — Published podcast / reel audio to corrected transcripts
-
-## Pick the capture route
-
-- For a published podcast, pull the audio from its public RSS feed or a direct mp3 link. Anonymous download is enough for most feeds.
-
-- For Instagram reels, anonymous download returns 403, so ask the user for a session cookies file in Netscape format scoped to instagram.com. Pass it to `yt-dlp` with `--cookies` and download only the user's own media.
-
-- Treat any session credential as one time and scoped. Never print or echo the file contents, and delete the file the same day its job finishes.
-
-- When neither route works, fall back to the user's screen recording transcribed elsewhere and format that text yourself. Never claim to read a chat history you have no connector for.
-
-## Pilot one episode first
-
-- Format a single episode as the pilot before batching the rest: a speaker-labeled transcript, a corrected archive entry, and a short summary. Get the user's approval on the pilot.
-
-- Keep the episode's management unit the way the user defined it, such as episode numbers or dates. Ask once if it is not already recorded.
-
-## Transcribe in batches
-
-- Convert each file to 16 kHz mono wav with `ffmpeg`, then transcribe with faster-whisper using `WhisperModel("small", device="cpu", compute_type="int8")` with the language set, beam size 5, and VAD on. CPU-bound work runs serially.
-
-- Skip any item whose output text file already exists and is non-empty, so a rerun resumes where it stopped. Log each failure with its item and continue with the next one.
-
-- Save both a plain text transcript and an srt file per item, plus a small results file with duration, character count, and status. Delete the intermediate audio files after each item finishes.
-
-## Format, correct, and file the results
-
-- Write long formatted output in chunks. A single oversized write hits the output limit and aborts the run.
-
-- Expect raw transcripts with no punctuation or speaker labels, and misheard proper nouns. Correct names against known cues such as the episode title or an in-episode correction, and say which cues you used.
-
-- Store the full transcript in the agreed long-form archive and the short summary where the user browses. Do not invent a new storage layout each run.
-
-## Available connectors
-
-- [Spotify](/opt/hatch/connectors/spotify/CONNECTOR.md) for listing the user's podcast shows and checking published episodes.
-
-- [Google Docs](/opt/hatch/connectors/google_docs/CONNECTOR.md) for reading and appending the long-form transcript archive.
-
-- [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md) for the audio folders and export files.
-
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
-
-## Websites
-
-- [Spotify for Creators](https://creators.spotify.com/) exposes a show's public RSS feed, which gives direct audio links for published episodes. Carry the feed URL into the download step and verify each episode's audio URL before transcribing.
-
-## Alternatives for better results
-
-- When the user speaks new episodes regularly, offer a standing schedule that checks for new audio and transcribes it quietly, reporting only what was added.
-
-- When the user already keeps a transcripts folder with a batch script, reuse that script and its settings instead of inventing new ones.
-
-- For a meeting rather than a show, use [Meeting Follow Up](/opt/muse/skills/meeting-follow-up/SKILL.md), which turns recordings into decisions and action items instead of full transcripts.
-
-## Part B — Transcribe generated narration and check it against the script
+# Transcribe spoken audio and check it against the script
 
 Use this after generating narration or a talking clip, to verify what was
 actually said. Script-side checks before generation live in
@@ -233,3 +169,148 @@ https://masterprompting.net/blog/whisper-local-transcription-python-batch-script
 https://sipmedic.com/tutorials/call-transcription-faster-whisper/ ,
 https://deepwiki.com/Purfview/whisper-standalone-win/4.3-batch-processing ,
 https://theneuralbase.com/faster-whisper/learn/advanced/spot-instance-handling/
+
+### Coined words and proper nouns: pre-registered allowlist (第5弾, 2026-12-22)
+
+- Register the list BEFORE transcribing/scoring, one TSV line per term:
+  script term, known heard variant, same-sound yes/no, note. A list
+  built after seeing the transcript can forgive anything; its adjusted
+  score is exploratory only, never a pass.
+- Forgive only same-pronunciation spelling variants (script「あべし」
+  heard as「安倍し」). A different-sound pair (「知ろう」heard as「しろ」,
+  a dropped mora) is a real diff: listen, do not allowlist it away.
+- Score with `scripts/allowlist_score.py --script ... --transcript ...
+  --allow-file allow.tsv --registered-before`. It always prints raw CER
+  next to adjusted CER with every applied entry and count, warns on
+  unused entries, and flags a variant heard where the script has no
+  such term as a possible false insertion instead of masking it.
+- The same list feeds the transcription step: `--emit-hotwords` prints
+  the script terms for faster-whisper `hotwords` / Whisper
+  `initial_prompt`. That prompt is a hint, not a constraint: the slot
+  holds ~224 tokens (~70 rare words), only the tail survives, so keep
+  it short with the terms that matter most last — and every listed
+  word is also a false-insertion temptation, which is why unused
+  entries get trimmed rather than kept "just in case".
+- Never edit the script to match the recognizer, and never report only
+  the adjusted number. Worked runs in `examples/allowlist-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://medium.com/@komari.hannan/speech-recognitions-blind-spot-names-and-proper-nouns-and-how-to-fix-it-without-retraining-baccdcb3f636 ,
+http://typilot.com/blog/whisper-custom-vocabulary-names-jargon ,
+https://geeklink.dev/use-cases/fix-transcription-technical-terms/ ,
+https://arxiv.org/pdf/2602.18966
+
+### Mixed speakers/languages: segment first, pin per run (第6弾, 2026-12-22)
+
+- Whisper commits to one language per decode window (~30s), and
+  pinning `language=` disables per-segment detection: every segment
+  then reports the pinned code, masking minority-language speech
+  instead of transcribing it. `multilingual=True` only detects; it
+  does not make one call safely multilingual.
+- Segment first (script timings, VAD, or diarization), then group
+  consecutive same-speaker/same-language segments into runs and decode
+  each run in its own call with the language pinned and
+  `condition_on_previous_text=False` at every switch, so the previous
+  language's text cannot prime the next run.
+- Plan it with `scripts/segment_plan.py segments.tsv` (columns:
+  start, end, speaker, planned language or `?`, detected, text). It
+  prints the run plan and flags, without silently fixing: overlap
+  between speakers (word attribution ambiguous there), planned vs
+  detected mismatch (decode pinned to planned and compare), detected
+  language on a <1s segment unlike its neighbours (language ID that
+  short is unreliable; inherit or listen), and an isolated detected
+  run under 3s inside another language (common misdetection on
+  monolingual audio). A short *planned* foreign line is not flagged:
+  the guards distrust detection, not the script.
+- Diarization answers who spoke when, not who they are; its turns and
+  Whisper's word timestamps come from different systems, so words
+  touching two turns get flagged for review rather than assigned by
+  maximum overlap alone.
+- Worked synthetic runs in `examples/segment-plan-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://theneuralbase.com/faster-whisper/learn/intermediate/per-segment-language-in-code-switching/ ,
+https://theneuralbase.com/faster-whisper/learn/intermediate/multilingual-true-option/ ,
+https://newreleases.io/project/github/ventura8/Whisper-Pro-ASR/release/v1.4.0 ,
+https://app.skillstechtalk.com/lessons/mmai-speech-04/read
+
+### Punctuation, numbers, units: versioned normalization profile (第7弾, 2026-12-22)
+
+- Formatting the recognizer chooses is not a speech difference:
+  script「三千円です。」heard as「3000円です」was spoken correctly, yet
+  raw CER scores it as mostly wrong. But a normalizer tuned after
+  seeing the transcript can forgive anything, and one that rewrites
+  meaning hides real errors — so the profile is named, versioned, and
+  declared before transcribing/scoring, exactly like the 第5弾
+  allowlist. Changing a rule means a new profile version.
+- Score with `scripts/normalize_score.py --declared-before --script ...
+  --transcript ...` (profile `ja-v1`). It prints raw CER next to
+  normalized CER and counts every transformation per side. Without
+  `--declared-before` the normalized score is exploratory (REVIEW),
+  never a pass.
+- ja-v1 unifies only same-reading formatting: punctuation/whitespace
+  removal (never a decimal point between digits: 1.5 must not collapse
+  to 15), katakana->hiragana, kanji/Arabic numerals to one digit form
+  (三千/3,000/3000), ¥3000->3000円, パーセント->%, キログラム->kg,
+  センチメートル->cm and similar unit words. Kanji-vs-kana readings
+  are not guessed (no dictionary) and counters are not rewritten
+  (一人 stays 一人): those diffs belong to the allowlist or listening.
+- Numbers are checked again as entities: the canonical number
+  sequence must match exactly, and a wrong amount/date/time FAILs at
+  any CER (5.6% CER with 3000->8000 is a fail, not a near-pass).
+  Normalization must never merge different values.
+- Fillers (えー, あのー) are kept by default — they may be generator
+  speech. `--drop-fillers` is an explicit declared choice and its
+  removals are counted. Ambiguous forms are flagged REVIEW, not
+  rewritten: 午前/午後 times (12h vs 24h is a reading difference) and
+  bare キロ (kg or km).
+- Synthetic worked runs, including the 1.5->15 bug the first test
+  caught and fixed, in `examples/normalize-score-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://www.deluxescribe.com/how-to-measure-transcription-accuracy ,
+https://book.rockyshi.dev/streaming-speech/chapters/09-measuring-streaming-asr/ ,
+https://sourcex.si/ai-data/audio/word-error-rate-measurement-normalization ,
+https://modern-g.com/how-ai-transcription-works
+
+### Word timestamps for telop sync: gross desync only (第8弾, 2026-12-22)
+
+- Word timestamps are estimates, not acoustic measurement:
+  faster-whisper derives them by DTW over cross-attention, and onset
+  error of 100-300ms is normal (measured medians of 135-222ms early
+  in one study; larger models did not fix it). Segment timestamps
+  are coarser still (±0.5s). Forced alignment against known text is
+  the ~50-100ms grade; do not judge frame-level sync (±2 frames)
+  with Whisper word times.
+- So verify telop sync at gross-desync grade with
+  `scripts/word_sync_check.py cues.tsv words.tsv` (cues: id, start,
+  end, text; words: start, end, word, probability — flatten
+  `transcribe_audio.py --word-timestamps` output). Cue text is
+  matched to the word stream in order, punctuation ignored.
+- Bands (defaults, printed in the summary): within ±0.25s is noise
+  (PASS); 0.25-0.50s early/late or ending before speech ends is
+  REVIEW; over 0.50s is FAIL — cue spoiling the line before it is
+  spoken, arriving late, or cutting speech off. A cue may outlast
+  speech up to 1.5s for reading (media telop rules own that budget);
+  longer is stale REVIEW. Tightening the noise band below the
+  recognizer's own error manufactures failures.
+- Unmatched cue text is PENDING, never a pass: the line was not
+  heard as written (mismatch, dropped speech, or hallucination).
+  Words between/after cues are extra speech (insertions) flagged
+  REVIEW with the text shown. A boundary word with probability
+  under 0.5 makes its timestamp untrustworthy: REVIEW, listen.
+- Diagnose globally before nudging: median lead beyond the noise
+  band means a systematic offset (shift all cues by it); lead
+  drifting >0.30s first-to-last means stretch/fps mismatch. Fixing
+  either cue-by-cue bakes the error in.
+- This connects to media_generation_plan_and_verify telop
+  acceptance: that skill owns cue readability (chars/sec, lines,
+  UI zone) and takes speech intervals as input; this check supplies
+  and audits those intervals from the transcript side.
+- Synthetic worked runs in `examples/word-sync-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://blog.crisolabs.com/en/2026-09-14-whisper-timestamp-drift/ ,
+https://sameralqaisi.me/speech-to-text/techniques/word-level-timestamps-and-subtitle-generation/ ,
+https://theneuralbase.com/faster-whisper/learn/intermediate/dtw-alignment-under-the-hood/ ,
+https://www.closed-captioning.org/broadcast-captioning-architecture-compliance/
