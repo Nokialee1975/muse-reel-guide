@@ -1,231 +1,95 @@
-# Plan and verify media generation
-
-## Present the plan first
-
-- Present a written plan before generating any image or video.
-
-- List the stage structure, the generation count for each stage, and the total generation count.
-
-- State what stays fixed across cuts, including framing, subject size, garment size, garment colour, garment shape, and camera position.
-
-- State who moves what in each cut, including whether the subject touches the garment at all.
-
-## Analyze the reference before you plan
-
-- Watch the reference video body end to end before you write the plan.
-
-- Never infer the reel content from its caption alone because the caption can describe a different scene than the video body shows.
-
-- Record the reference audio track, lip sync timing and gesture timing as separate checks before you plan the cuts.
-
-- Note the scene count, camera moves and subject actions from the video body and carry those notes into the plan.
-
-- State any part of the reference you could not verify and treat it as unresolved instead of assuming it.
-
-## Confirm understanding and material before assembling
-
-- For a remake or an assembly from existing material, show your understanding and the scenario before you make anything. Name which original scenes are cut and how they enter, what text appears at what time, which transition or effect is used and with what intent, and confirm no topic from the original is dropped.
-
-- Show the candidate existing clips or images themselves and ask whether each may be used before assembling. Never choose material unseen from a file name or thumbnail, and measure what can be measured, such as face similarity when a measurement route exists, before proposing a choice.
-
-- Watch or read each candidate to its end before using it, so an unwanted tail such as a call-to-action card, a repeated line, or a line meant only for the final screen does not enter the body.
-
-- Give every element you add an intent you can state, and search for what actually works as a hook before choosing one. A decoration with no stated purpose is not a hook, and movement of the text itself can be the hook instead.
-
-- Treat a felt number in an instruction, such as a half-second annotation, as the user's sense of importance rather than a literal duration. Keep foreground material and annotations at different lengths and weights, and choose the actual length by intent.
-
-- Carry only the current piece's material and jokes into it. When the user moves to the next piece, leave the previous piece's gag or theme behind unless they ask to reuse it.
-
-- When the user hesitates over whether an element such as on-screen text is needed at all, do not guess which specific line survives. Name the exact text you would keep and the exact text you would drop, or offer a plain generic alternative, and get that choice confirmed before building. Keeping the most specific named line by default can keep the one line the user least wanted.
-
-- When you revise a scenario, add to the previous version and never abridge it. Diff the revision against the previous scenario and confirm every earlier scene and topic is still present, because a tidier rewrite silently drops material the user already approved.
-
-## Delegate production with the skill, not a summary of it
-
-- When you delegate a reel, image or board build, name the relevant skill file in the brief and require reading it first and applying its principles. A summary of conditions you extracted is not a substitute, because principles recorded in the skill, such as text as large as possible and as much movement as possible, drop out of the summary.
-
-- Verify the returned output against those principles yourself before showing it. A skill existing is not the skill being applied, and when its principles are missing from the output, find why they were not read or not followed and fix that mechanism, not only the instance.
-
-## Keep the approved script and reference exact
-
-- Count the spoken length before you present a script, in mora or the unit the format uses, and show the count. Never present an estimate as fitting the standard, and shorten or split the scene before generation when the count is over it.
-
-- Apply a reading notation the user dictates to exactly that fragment, character for character, including which kana are hiragana or katakana and which numbers stay as digits. Leave every other character of the approved script untouched.
-
-- Diff the script you are about to generate from against the approved script, and stop for approval before generating when anything beyond the named fragment changed, because a broader rewrite spends a generation the user did not approve.
-
-- State where each piece of text lives, spoken line against caption against on-screen text, and keep a question the user placed in the spoken line in the spoken line.
-
-- Check the reading of every ambiguous kanji compound in a narration script before rendering the voice, and write the intended reading beside it in the scenario. A text-to-speech reading guessed from the characters alone can pick the wrong reading, and the error is only heard after the render.
-
-- Give a narrated piece summary on-screen text for viewers watching without sound. Summarise each scene in a short line rather than transcribing the narration, keep the screen from becoming all text, and label archival screenshots with their approximate year so the timeline reads without the voice.
-
-- Carry the reference subject attributes as they are, including gender presentation, and change only attributes the user named. Name in the plan which attributes stay and which change, so an unnamed attribute is never added by the prompt.
-
-## Scope and order the references
-
-- When a generation takes several reference images, treat their order as a variable, not a fixed habit. The first reference can dominate, so a nearest angle and expression reference placed last may be overridden by general anchors placed first.
-
-- Test order variants in small equal batches for each series or subject, such as nearest reference first against anchor first, and judge the survivors before scaling. Do not carry one series result over to another, because the winning order can differ by series.
-
-- Pass as an image reference only what the image is meant to carry, such as the face master for identity. Write composition, pose, clothing and background as prompt text instead of passing a composition photo as an image reference, because the photo drags its own face and scene into the result and overrides the prompt. State for each reference what is taken from it and what is not, and check that the composition really is written into the prompt before generating.
-
-- For a generated clip whose face and composition must hold, generate the scene image first and pass it as the starting frame rather than prompting from text alone. A starting frame is not an identity reference, so the identity-only rule above still governs the references used to make that image. Check the returned clip itself, face, expression and movement, before assembling the rest around it, and when the user specifies a fixed expression with blinking only, verify exactly that instead of accepting a livelier take.
-
-## Prompt structure for image-to-video
-
-Write each image-to-video prompt in five parts, and fill any missing part before generating:
-
-- Preserve: the person, clothing, hairstyle, background, and held objects stay as in the reference frame.
-- Camera: the shot size and the single camera move for the cut.
-- Motion: the single main action of the cut. One cut, one camera move, one action.
-- Final beat: how the cut lands at the end.
-- Restrictions: what must not happen, stated explicitly (no camera shake, no object appearing, disappearing, deforming, or changing count, no text on held paper or panels collapsing or becoming unreadable).
-
-## Identity lock block
-
-- Write a fixed description block for the subject (age impression, hairstyle and hair colour, facial features, clothing, accessories) and reuse it verbatim in every cut's prompt. Do not rephrase or shorten it between cuts; paraphrase is how face, outfit, and age drift in.
-
-- Use the block together with the reference image or expression × angle cell, not instead of it.
-
-## Camera move whitelist and blacklist
-
-- Allowed: locked-off, slow push-in, slow pull-out, slow orbit within about 90 degrees. Put a speed word (slow, gentle, steady) on every camera move.
-
-- Avoid: handheld shake, FPV, whip pan, crash zoom. A purposeless constant-speed zoom and full-frame fades are what make a cut look like a moving slide deck; do not use them as filler.
-
-- State "smooth stable camera, no camera shake" unless shake is the point of the cut.
-
-## Object continuity
-
-- The subject only touches or picks up objects already visible in frame. Nothing appears, disappears, deforms, or changes count mid-cut.
-
-- Text written on held paper, panels, or boards is an object too: it stays readable and unchanged to the last frame.
-
-## Performance size
-
-- For talking hook reels, keep mouth movement minimal: small, restrained opening and closing, never a wide-open mouth, because a wider take reads as overacted.
-
-- Keep facial expression, brow, and head movement equally minimal. Calm, natural delivery; held paper or panels stay still in both hands, body sway minimal.
-
-- Lip movement still matches the spoken line; minimal does not mean out of sync.
-
-## Edit element by element, never straight to a final
-
-- Confirm each editing element on its own before rendering a final version, in the order the user is checking them, such as the cut points first, then the font and its kanji in a still, then shadow or logo treatment in a still.
-
-- Treat approval of one element as approval of that element only. A confirmed cut does not approve the font, and a liked still does not approve the final render.
-
-- Render the final version only after the user asks for it with the confirmed elements named, and keep the element stills so a later change re-renders from confirmed parts instead of restarting.
-
-- Judge a morph or blend visually before measuring it. A simple transparency blend leaves ghosting, so warp the shape by landmarks and contour anchors first and mix texture after, and never report numbers from a blend the eye already rejects.
-
-- Confirm the final still form before animating it. When a drawing, vector file or end page will move, render its finished form as a still and get that checked first, including fine details such as the eyes, because a defect in the final form is carried through every frame of the animation.
-
-- When a sound effect carries texture, such as a pencil writing, prefer a real recorded sample over a synthesised imitation. If synthesised variants are rejected for not sounding like the real action, stop tweaking the synthesis and search for recorded material, then let the user audition the candidates.
-
-- Verify every app icon, logo or similar mark against the real one before placing it. When the real mark cannot be found, for example because the app no longer exists, leave it out rather than substituting a similar-looking wrong icon.
-
-- For a small local facial detail, such as reducing the dark of one eye, prefer an image edit constrained to that detail over manual pixel painting, which repeatedly lands on the wrong side or the wrong place. State which side in viewer terms, keep the eye shape and eyeliner unchanged, and confirm the image dimensions did not change.
-
-## Generate only after approval
-
-- Wait for the explicit go-ahead from the user before generating.
-
-- Generate only the cuts the user approved, and stop at the approved count.
-
-- Count completed cuts against the session generation cap, and name any deferred cuts explicitly instead of implying a full set.
-
-## Verify the whole output before showing it
-
-- Keep a reconciliation list of everything the user named for the piece and tick each item against the finished output before showing it. Cover topic and trivia points added along the way, material to exclude and material to use in full, annotations, transitions and text effects, and the end page in its named form, such as the moving version with its narration rather than a still. An item agreed in conversation and absent from the render is a defect, even when the render otherwise looks finished.
-
-- Verify the finished video across its full duration, not from a few stills alone.
-
-- Extract frames from the start, the middle, and the end of each cut, and compare garment size, garment colour, garment shape, subject action, and camera framing across those frames.
-
-- Report any drift, self-action by the subject, collapse, or framing change you find, and do not present a cut as passed when verification found one.
-
-- Check that a promised video exists before presenting a set as complete with video.
-
-- Check audio per segment, not only overall loudness: a correct overall level can still hide a silent stretch in the middle. Verify speech is present and intelligible in each few-second segment, and that mouth movement and voice stay in sync (within about 0.2 seconds).
-
-- When a cut fails verification, regenerate only that cut under the same conditions instead of redoing the set.
-
-- Inspect every finished frame or page with your own eyes before showing it. Text stays fully inside the frame and inside its speech bubble or panel, never clipped at either edge and never sliding out of frame once it has entered.
-
-- Check each speech bubble on its own page. The bubble is large with the text centred in it, and its single tail is a smooth, thick shape integrated with the bubble outline, curving toward the speaker's head and stopping before it reaches the face. A thin, long, straight tail that crosses the face and stabs into the mouth is a defect, and pointing the tail exactly at the mouth is not the criterion.
-
-- Check the manga staging on each page, not only the bubbles. Concentration lines, effect lines, onomatopoeia, sparkles or sweat marks belong in the scene where they fit, and fixing one element such as the bubbles must not drop the staging the format calls for.
-
-- When the user says a previous piece handled an element better, use that approved page or frame as the visual reference for the redo instead of re-deriving the element from a description.
-
-- Keep a cropped face or figure at its original scale and aspect. A crop that stretches or rescales the face is a defect to fix before showing, not a framing choice.
-
-- Check the piece as the destination platform displays it, not only at its file dimensions. A tall video inside a carousel can be cropped at the top and bottom to the centre band, and platform interface elements cover the edges of a reel, so keep the illustration, text and icons inside the surviving centre and safe area, preview that cropped view, and treat interface safe area as ahead of face avoidance when both cannot be satisfied. An end page designed for the full frame can lose its picture or text in the crop.
-
-- Account for transition overlap in scene timing. A crossfade or wipe overlaps the neighbouring scenes, so a scene sized to its narration alone ends early and cuts the sentence. Add the overlap to the scene duration, then check every sentence start and end in the finished file for truncation and for a usable gap at each transition, including the direction a wipe or arrow travels.
-
-## Deliver exactly the requested set, under a fresh name
-
-- Build a report, sheet or carousel from only the sample set the user named, such as this run's ten images for one tool. Add no extra tools, past samples or comparison material the user did not ask for, and exclude or flag any sample made under different conditions, such as a different prompt, instead of mixing it in.
-
-- Save every revised image, video or sheet you re-attach under a new file name, such as a `_v2` or `_v3` suffix, and never overwrite the same path. A same-name replacement can leave the client showing the old version, so the fix looks undone.
-
-## Update the working document in the same pass
-
-- Update the working how-to document in the same pass when a format rule, framing rule, or action rule changes.
-
-- Record the failed variant and the rule that replaced it, so the next session does not relearn the same failure.
-
-- Tell the user the document was updated in the same reply that reports the change.
-
-## Available connectors
-
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+# Plan media generation, then verify the output against the plan
+
+Use this as the connective workflow around generation. The go-ahead and
+current-rule checks live in
+[confirm_before_generating](~/workspace/custom-skills/confirm_before_generating/SKILL.md)
+and the rendered-file measurement details in
+[video_edit_output_verification](~/workspace/custom-skills/video_edit_output_verification/SKILL.md);
+this skill adds only the hand-off between them: one acceptance list that
+is written at plan time, carried through generation, and closed out with
+measured values. Do not repeat those skills' rules here.
+
+## Write the acceptance list with the plan
+
+- With the plan, write one measurable check per promised quality:
+  segment list in order with expected time windows, total duration,
+  dimensions/aspect, transition and hold times, direction of arrows,
+  chevrons, wipes and progress elements, scale continuity across cuts,
+  which segments carry speech/music/silence, and the face/identity
+  reference each cut must match.
+- Name the materials and references in the plan itself (which reference
+  image, cell, clip or file, in which order), not just the scene idea.
+  A plan that names no material cannot be verified against material.
+- State the generation count and the cap it draws on, and which cuts are
+  deferred if the cap runs out. Never imply a full set from a partial one.
+- Freeze the brief before judging: a clip that serves a different brief
+  fails even when it looks impressive.
+
+## Carry the list through generation
+
+- Pass the same acceptance list to whoever or whatever generates or
+  renders, and ask for measured values back, not a restatement of the
+  settings that were requested.
+- When a named tool or skill must be used, list in the plan which of its
+  features will deliver each promised quality. If only a hand-made
+  substitute ran, say so before presenting, not after being caught.
+- Record defects with timecode and severity as they are found, so a
+  fixed defect does not silently return in the next version.
+
+## Close out with measured values, in passes
+
+- Review the finished export, not the generation preview: encoding,
+  resizing and the edit itself can add artifacts the preview hid.
+- Pass 1, whole piece at normal speed without pausing: does it read as
+  one coherent event, in the planned order?
+- Pass 2, identity and continuity: face, clothing, object count, scale
+  and background at start/middle/end of each cut and on both sides of
+  each transition.
+- Pass 3, motion and direction: frame-step the risky moments (fast
+  movement, hands, occlusions, direction changes) and confirm animated
+  elements point and move the way the plan said.
+- Pass 4, audio per segment: speech/music present where planned, absent
+  where silence was planned, lip sync within about 0.2 seconds.
+- Pass 5, delivery: duration, dimensions, streams probed from the file;
+  text fully inside frame; caption carries required wording (for this
+  team, 「全部AI」 even in trials).
+- Report each acceptance item as pass/fail with its measured value.
+  A completion report that restates requested settings does not close
+  the list. Regenerate only the failed cut under the same conditions.
+
+## Worked example
+
+業者デトックス CM v7, 2026-12-22
+(`~/workspace/gdeto-cm-2026-12-22/gdeto_cm_v7_reelkit.mp4`).
+Acceptance items carried from the plan: reelkit text-rich rendering,
+chevron direction matching progress, keyword captions/annotations,
+chapter progress, no warnings. Close-out measurement on the finished
+file: duration 20.933 s, 720×1280, video+audio streams present
+(ffprobe). Earlier versions are the defect log in action: v2 was too
+thin, a chevron pointed against progress and was caught by eye, and
+both were fixed and re-measured in later versions instead of being
+reported as done from settings. Full note in
+`examples/gdeto-cm-v7-2026-12-22.md`.
+
+## Sources
+
+Collected 2026-12-22 via Google search (no direct SNS investigation):
+
+- Review the final export in passes, record defects with timecode and
+  severity, frame-step risky moments:
+  https://ruwana.studio/tag/cinematic-video/ and
+  https://magichour.ai/blog/ai-video-quality-assurance-checklist
+- Freeze the brief, approve the complete export not a still, continuity
+  and audio-alignment checks before publishing:
+  https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
+  and https://www.alternateaistudio.com/blog/ai-video-quality-control-checklist
 
 ## Alternatives for better results
 
-- Test a risky multi-stage idea with one pilot cut before committing to a full set.
-
-- Prefer a single layering change over a multi-stage dressing change when the multi-stage version keeps drifting or collapsing.
-
-- Reuse fixed first and last framing when a zoom or drift has crept into an earlier version.
-
-## Carry one acceptance list from plan to close-out (ある第1弾, 2026-12-22)
-
-- With the plan, write one measurable acceptance list: segment order
-  with expected time windows, total duration, dimensions/aspect,
-  transition and hold times, direction of arrows, chevrons, wipes and
-  progress elements, scale continuity across cuts, which segments carry
-  speech/music/silence, and the face/identity reference each cut must
-  match. Name the materials and references in the plan itself.
-- Pass the same list to whoever generates or renders, and ask for
-  measured values back, not a restatement of requested settings. When a
-  named tool must be used, list which of its features delivers each
-  promised quality; if only a hand-made substitute ran, say so before
-  presenting.
-- Record defects with timecode and severity as they are found, so a
-  fixed defect does not silently return in the next version.
-- Close out on the finished export in passes: whole piece at normal
-  speed; identity and continuity; motion and direction (frame-step the
-  risky moments); audio per segment; delivery spec probed from the
-  file. Report each item pass/fail with its measured value.
-- Bundled check: `python3 scripts/check_acceptance.py <file>` probes
-  duration, dimensions, and streams against expected values.
-
-Worked example: 業者デトックス CM v7, 2026-12-22. Close-out measured
-duration 20.933 s, 720x1280, video+audio streams present. Earlier
-versions are the defect log in action: a chevron pointed against
-progress, caught by eye and fixed in later versions. Full note in
-`examples/gdeto-cm-v7-2026-12-22.md`.
-
-Sources collected 2026-12-22 via Google search:
-https://ruwana.studio/tag/cinematic-video/ ,
-https://magichour.ai/blog/ai-video-quality-assurance-checklist ,
-https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
+- For a single edit's measurement mechanics, use
+  [video_edit_output_verification](~/workspace/custom-skills/video_edit_output_verification/SKILL.md)
+  directly; use this skill when plan, generation and verification span
+  several steps or several hands.
 
 ### Face/identity item: def4 + eye, neither alone (第2弾, 2026-12-22)
 
@@ -248,3 +112,167 @@ https://tryveo.ai/blog/ai-generated-video-quality-checklist-before-publishing
 Sources collected 2026-12-22 via Google search:
 https://link.springer.com/article/10.1186/s13640-024-00645-0 ,
 https://kahma.io/blog/choosing-an-arcface-verifier-thresholds-030-and-035.php
+
+### Face stability across cuts in video (第4弾, 2026-12-22)
+
+- 第2弾 closes one still/set; video adds time. Write one face row
+  per cut into the acceptance list at plan time: anchor
+  (master/cell), sample frames, def4 diff per sample, eye per cut.
+  Sample at least start/mid/end of every cut (first stable frame,
+  not a transition frame; add head turns/occlusions). That samples
+  both sides of every cut boundary by construction.
+- The worst sampled frame governs, never the mean: a cut averaging
+  diff +0.020 can end at -0.034, and the last second is already
+  someone else. Start->end drop (>= 0.10) and within-cut range
+  (>= 0.15) are drift review triggers, not identity thresholds;
+  the eye still decides, numbers decide where to look.
+- A sample with no detected face / no diff is PENDING, not passed:
+  small/profile faces are where measurement goes blind. Judge that
+  frame by eye or resample, and record which. Missing start/mid/end
+  or no eye judgement is likewise PENDING; eye ダメ is FAIL.
+- Anchor every cut to the master/cell, never to the previous cut
+  alone: copy-of-copy generation compounds drift in small steps.
+  A previous-cut anchor is REVIEW however good its numbers are.
+  Regenerate only the failed cut, from the anchor, then re-sample.
+- Bundled check: `python3 scripts/cut_face_stability.py frames.csv`
+  (cut,position,t_sec,diff,eye,anchor). Worked rows and the per-cut
+  plan table in `examples/cut-face-stability-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://domer.io/blog/character-consistency-ai-video-multi-frame-workflow ,
+https://domer.io/blog/image-to-video-consistency-multi-image-workflow ,
+https://domer.io/blog/ai-avatar-character-consistency-video-workflow ,
+https://deepwiki.com/talkheadai/talkhead-subnet/4.3.2-identity-preservation-(arcface) ,
+https://openaccess.thecvf.com/content/CVPR2026/papers/Shen_Identity-Preserving_Image-to-Video_Generation_via_Reward-Guided_Optimization_CVPR_2026_paper.pdf
+
+### Audio per segment: level proves presence, ears prove identity (第5弾, 2026-12-22)
+
+- Pass 4 (audio) gets one row per segment in the plan-time list:
+  start/end, expect speech/music/silence, ear check to record.
+  Close each row on the finished file with measured RMS dBFS,
+  peak, active ratio (50 ms windows above a stated threshold) and
+  longest quiet run — never on "audio stream present" for the
+  whole file, which hides a dead segment inside a healthy total.
+- Numbers and ears split the work, as def4 and eye do for faces:
+  RMS can close absence (planned silence that measures silent)
+  and dead air (planned speech/music that measures silent =
+  FAIL), but it cannot tell speech from music or the right line
+  from a wrong one. Speech/music with no ear (or transcript)
+  check is PENDING however healthy the level; ear ng is FAIL
+  whatever the level. Present-but-quiet/sparse and peak above
+  -1 dBFS are REVIEW (audibility against neighbours; true-peak
+  risk — sample peak is not true peak, re-measure the encoded
+  file before delivery).
+- Thresholds are not portable: a silence threshold must clear
+  the noise peaks of this file, not its average, and defaults
+  (ffmpeg silencedetect -60 dB / 2 s) routinely find nothing.
+  State the thresholds used beside the verdicts; if the room
+  floor forces wider ones, derive them from a known-quiet
+  segment's measured floor and record that, instead of widening
+  until the segment passes.
+- Guard-trim segment edges (default 0.10 s each side) so
+  transition bleed does not fail a segment for its neighbour's
+  sound; a segment too short after trimming is PENDING.
+  Overlapping rows or rows ending past the file duration demote
+  PASS to REVIEW: the plan and the file disagree about time.
+- Bundled check: `python3 scripts/audio_segment_acceptance.py
+  finished.mp4 segments.csv` (segment,start,end,expect,ear;
+  ffmpeg decode to mono 16 kHz). Worked rows in
+  `examples/audio-segment-acceptance-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://nolanlabs.io/blog/how-to-remove-silences-from-video ,
+https://dev.to/superfunicular/ffmpegs-silencedetect-found-nothing-at-40-db-finding-the-noises-in-a-long-recording-5ccb ,
+https://neko-note.org/en/ffmpeg-silenceremove-en/ ,
+https://armonai.app/en/mixing/loudness-measurement-and-broadcast-standards
+
+### Telop/subtitles per cue: arithmetic + eye + speech window (第6弾, 2026-12-22)
+
+- Pass 5 (delivery, text in frame) gets one row per cue in the
+  plan-time list: start/end, text with explicit line breaks,
+  measured speech window, bbox as frame fractions, eye check.
+  Close each row on the finished file with duration, line count,
+  weighted chars/line (full-width = 1, half-width = 0.5 — a
+  code-point count misjudges Japanese mixed with Latin/digits),
+  reading speed in chars/sec, gap to the next cue, and sync
+  offsets against the speech window. "Text fully inside frame"
+  for the whole file hides the one flickering or UI-covered cue.
+- Defaults are a stated starting point, not a telop standard:
+  Netflix Japanese subtitles allow 13 full-width chars/line,
+  4 chars/sec, 0.5 s minimum, 7 s maximum, 2 lines, at least
+  2 frames between cues. Punchy telop and meaning-chunk telop
+  (e.g. max 3 lines) must override them in the plan and print
+  the limits used beside the verdicts; an override discovered
+  after a FAIL is not a plan. When a cue is too fast or too
+  long, split it at a meaning boundary or extend it into the
+  pause after the speech — never shrink the type to fit.
+- Numbers and eye split the work, as before: arithmetic closes
+  flicker (< minimum duration), over-long lines, reading speed,
+  overlap, sub-2-frame gaps (read as a flash; chain to 2 frames
+  or leave >= 0.5 s) and bbox in the platform UI zone (vertical:
+  bottom past ~0.78 of frame height sits under app buttons/
+  caption). It cannot close face/mouth cover or break
+  naturalness, so no eye check is PENDING however clean the
+  numbers, and eye ng is FAIL. No measured speech window is
+  likewise PENDING on sync: appearing well before speech spoils
+  the line, appearing > 0.5 s late or vanishing mid-speech is
+  REVIEW (borrowing ~0.5 s into the following pause is fine).
+- Bundled check: `python3 scripts/telop_acceptance.py cues.csv`
+  (cue,start,end,text,speech_start,speech_end,eye,bbox; `|` =
+  line break; --max-lines/--max-cps/etc. for planned telop
+  overrides). Worked rows in
+  `examples/telop-acceptance-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://partnerhelp.netflixstudios.com/hc/en-us/articles/215767517-Japanese-Timed-Text-Style-Guide ,
+https://sobalabs.ai/blog/netflix-timed-text-rules-qc-agent/ ,
+https://www.noupload.tools/guides/captions-for-short-video/ ,
+https://onecraft.app/blog/video-captions-best-practices/
+
+### Delivery spec: destination acceptance, not just size (第7弾, 2026-12-22)
+
+- Pass 5 (delivery) gets a spec row in the plan-time list, fixed
+  before rendering: filename pattern, DISPLAY dimensions, duration,
+  constant fps, video/audio codecs, pixel format, colour tags,
+  bitrate ceiling, container, caption file + required wording.
+  check_acceptance.py (第1弾) only asks "roughly the size/duration
+  asked for"; a file can pass that and still be rejected, cropped,
+  squashed or washed out at the destination.
+- Dimensions are display dimensions: coded width/height lie for
+  rotated files (1280x720 coded + 270deg display matrix plays as
+  720x1280), and SAR != 1:1 squashes in players that ignore it.
+  Rotation carried only as metadata is REVIEW for delivery — some
+  pipelines ignore or drop the matrix; bake orientation into pixels
+  unless the plan explicitly allows metadata rotation. Attached
+  pictures do not count as the video stream.
+- Frame rate is a cadence, not an average: r_frame_rate vs
+  avg_frame_rate diverging >2% flags VFR suspicion (REVIEW) —
+  editors and caption tools assuming CFR drift out of sync.
+  Destination defaults to state in the plan (Reels): 9:16
+  1080x1920 (720x1280 accepted), h264/hevc progressive 4:2:0,
+  23-60 fps constant, video VBR <=25 Mbps, AAC <=48 kHz
+  mono/stereo, moov atom in front (faststart; moov after mdat is
+  REVIEW — no progressive start).
+- Colour tags are part of the spec: untagged range/matrix/
+  primaries/transfer is REVIEW because each player guesses
+  (limited-as-full washes out, full-as-limited crushes); tag
+  bt709/tv explicitly at render. Bitrate has two ends: over the
+  ceiling is FAIL, starved (<0.04 bits/pixel/frame) is REVIEW for
+  blocking on motion/text. Audio/video start offset >0.1 s or
+  stream durations differing >0.5 s is REVIEW (lip-sync / tail cut).
+- The caption is a delivered file, checked like one: missing or
+  empty is FAIL, required wording (this team: 「全部AI」 even in
+  trials) absent is FAIL, and required wording with no caption
+  file supplied is PENDING — never passed on intent. Filename
+  pattern is checked against the plan's naming rule, not eyeballed.
+- Bundled check: `python3 scripts/delivery_spec.py finished.mp4
+  --width 720 --height 1280 --duration 20.93 --fps 30 --caption
+  caption.txt --require-text 全部AI --filename-regex '...'`.
+  Worked rows incl. real CM v7 (PASS=10, colour tags untagged
+  REVIEW) in `examples/delivery-spec-2026-12-22.md`.
+
+Sources collected 2026-12-22 via Google search:
+https://publishclip.com/blog/instagram-reels-size-and-specs ,
+https://genrelay.ai/blog/ai-video-api-rotation-metadata ,
+https://quickveed.com/blogs/variable-frame-rate ,
+https://inkslop.com/blog/why-black-isnt-black
