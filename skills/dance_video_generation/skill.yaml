@@ -1,0 +1,5 @@
+name: "dance_video_generation"
+title: "ダンス動画生成"
+description: "AIキャラクターのダンス動画を顔の同一性を保って生成し、reelkitで仕上げる手順。踊るリールを作る時に使う。"
+category: "Work and knowledge"
+include_in_prompt: false

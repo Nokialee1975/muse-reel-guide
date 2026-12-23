@@ -1,0 +1,5 @@
+name: "drums_performance_video"
+title: "ドラム演奏動画生成"
+description: "AIキャラクターのドラム演奏動画を顔と楽器の整合を保って生成し、reelkitで仕上げる手順。ドラムを叩くリールを作る時に使う。"
+category: "Work and knowledge"
+include_in_prompt: false

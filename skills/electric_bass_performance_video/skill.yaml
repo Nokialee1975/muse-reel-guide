@@ -1,0 +1,5 @@
+name: "electric_bass_performance_video"
+title: "エレキベース演奏動画生成"
+description: "AIキャラクターのエレキベース演奏動画を顔と楽器の整合を保って生成し、reelkitで仕上げる手順。ベースを弾くリールを作る時に使う。"
+category: "Work and knowledge"
+include_in_prompt: false
