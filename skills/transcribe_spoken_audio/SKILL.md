@@ -314,3 +314,434 @@ https://blog.crisolabs.com/en/2026-09-14-whisper-timestamp-drift/ ,
 https://sameralqaisi.me/speech-to-text/techniques/word-level-timestamps-and-subtitle-generation/ ,
 https://theneuralbase.com/faster-whisper/learn/intermediate/dtw-alignment-under-the-hood/ ,
 https://www.closed-captioning.org/broadcast-captioning-architecture-compliance/
+
+### Low-confidence review queue: triage, not a verdict (第9弾, 2026-12-24)
+
+- Confidence decides where to listen first, never whether the
+  transcript is right. It is uncalibrated (0.9 does not mean 90%
+  correct, and scales do not transfer across models/settings),
+  deletions produce no word to score, and the confidently-wrong
+  class — digits, rare names replaced by common words, fluent
+  hallucination — passes every threshold. An empty queue is not
+  proof; script comparison and listening still decide.
+- Build the queue with `scripts/review_queue.py transcript.json
+  --watch <rare term>` (input: `transcribe_audio.py` JSON;
+  `compression_ratio`/`temperature` used when present). LISTEN:
+  text with `no_speech_prob > 0.6`, `avg_logprob < -1.0`,
+  `compression_ratio > 2.4` (repetition loop; re-decode with
+  `condition_on_previous_text=False`), `temperature > 0` (fallback
+  retry was needed), any word prob < 0.35, or >=30% of words < 0.5.
+  REVIEW: the bands just inside those (avg_logprob [-1.0,-0.7),
+  no_speech (0.4,0.6], compression (2.0,2.4], word prob [0.35,0.75))
+  — plus digit-bearing text and `--watch` terms regardless of
+  score, and segments with no confidence signals at all (absence
+  of evidence is not OK; re-run recording the signals).
+- Word probability is a mean over subword tokens, so one uncertain
+  token can hide inside a respectable word score; that is why the
+  queue also uses segment-level avg_logprob/no_speech/compression
+  instead of word prob alone. Do not delete low-confidence text on
+  score alone either: filtering at decode time loses quiet real
+  speech (第2弾); queue it for ears instead.
+- Adjacent queued segments merge into padded listen windows
+  (gap 1.0s, pad 0.5s) with estimated listening time and coverage.
+  Past 60% coverage spot-checking saves nothing: re-decode the
+  whole clip (bigger model / fixed settings) or listen to all.
+  Exit 1 when any LISTEN segment exists.
+- Synthetic worked runs, including digits/watch-term at 0.99/0.97
+  still queued and the no-signals segment the first test caught
+  passing as OK, in `examples/review-queue-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://memozero.io/en/glossary/confidence-speech-recognition/ ,
+https://reson8.live/wiki/asr-confidence-scores ,
+https://soniox.com/wiki/confidence-scores ,
+https://www.bigiron.cc/guides/whisper-repeating-the-same-sentence-vad-and-previous-text-conditioning
+
+### Transcript versions: which verdicts survive a re-transcription (第10弾, 2026-12-24)
+
+- 第4弾 decides whether to re-run a file; this decides what a
+  re-run does to verdicts already earned. A verdict is a function
+  of specific derived artifacts, not of the whole provenance blob,
+  and invalidation follows the function: cer/allowlist/normalize =
+  f(text, script, profile), word_sync = f(text, timings),
+  review_queue = f(text, confidence signals), ear_listen =
+  f(input audio), model_claim ("small scores Y") = f(input, model,
+  settings, library, text). Stamp each verdict with the script hash
+  and profile it was earned under, and each transcript with input
+  sha256, full settings (defaults included — a default that drifts
+  underneath changes output while the passed value stays put),
+  library version, and model/quantization identity: same input
+  produces different output when checkpoint, compute_type, beam,
+  temperature or hotwords change, and none of that is visible from
+  the filename.
+- So a model upgrade whose text, timings and signals come out
+  identical carries the score/sync/queue verdicts (they never
+  depended on the model) but stales model_claim; a timing-only
+  shift stales word_sync and carries CER; a signals-only shift
+  stales review_queue alone; a text change stales everything
+  transcript-derived but carries ear_listen — ears heard the clip,
+  not the transcript. A changed input hash stales everything, ear
+  included. A changed script or normalization/allowlist profile
+  stales the score verdicts even with an identical transcript.
+- Untraced provenance cannot carry: missing input hash, missing
+  settings, or a settings key present on only one side is REVIEW,
+  never assumed unchanged. Non-PASS verdicts stay OPEN across a
+  re-transcription; RETIRED rows stay as history so a reader can
+  see which evidence was re-earned and which was carried.
+- Bundled check: `python3 scripts/transcript_version_diff.py
+  old.json new.json verdicts.csv --new-script-sha256 HEX
+  --new-profile ja-v1` (verdicts: item,kind,verdict,script_sha256,
+  profile). Synthetic worked runs in
+  `examples/transcript-version-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://theneuralbase.com/faster-whisper/learn/advanced/versioning-fine-tuned-models/ ,
+https://aipu.my/en/guides/audio-cache-and-versioning ,
+https://insightful-data-lab.com/2024/11/23/aip-artifact-versioning/ ,
+https://www.bigiron.cc/guides/faster-whisper-batched-pipeline-speed-vs-accuracy-measured
+
+### Human corrections: gold data that feeds the next run (第11弾, 2026-12-24)
+
+- A corrected transcript is gold data only when a human confirmed by
+  ear (or against the approved script) that the audio really said it.
+  Not every edit is a correction: people revise intent and style too,
+  and learning from those teaches vocabulary nobody said. Record each
+  correction in a ledger (clip_id, heard, corrected, same_sound,
+  ear_confirmed, kind=correction/revision/unknown) at fix time; an
+  unlabelled edit pile cannot be mined safely later.
+- Mine it with `scripts/correction_ledger.py ledger.tsv`. Promotion
+  needs the same pair on >=2 distinct clips (correcting the same word
+  twice is the signal; one clip twice, or one occurrence, is a watch
+  candidate for 第9弾 `--watch`, not a rule). Promoted same-sound
+  pairs print as allowlist TSV proposals and all promoted terms as a
+  hotwords string (most frequent last) — for the NEXT transcription /
+  scoring run, registered before it (第5弾). A proposal never
+  re-scores the clips that produced it: that is the post-hoc list
+  flattering its own evidence. Different-sound pairs are hotwords +
+  watch only; they bias the next decode, they do not forgive a diff.
+- Never auto-learn, however often repeated (REVIEW): the same heard
+  form corrected to different terms (a global replacement picks one
+  and corrupts the other — post-correction dictionaries have no
+  context), a short/common heard form (replacing it everywhere eats
+  real speech), digit-bearing corrections (amounts/dates are
+  entities, 第7弾, verified per clip), and large rewrites
+  (revision-shaped). Exact duplicate rows and no-ops are dropped and
+  counted, not silently merged into the evidence.
+- Keep the ledger small and current like the allowlist: every learned
+  term is also a false-insertion temptation at decode time, so terms
+  that stop recurring get pruned rather than kept "just in case".
+- Synthetic worked runs in `examples/correction-ledger-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://storage.googleapis.com/arxiv-dataset/arxiv/arxiv/pdf/2310/2310.00141v2.pdf ,
+https://www.microsoft.com/en-us/research/wp-content/uploads/2004/10/2004-dongyu-icslp.pdf ,
+https://openvoiceflow.vercel.app/blog/personal-dictionary-dictation.html ,
+https://deepwiki.com/rpdrewes/whisper-websocket-server/6.3-text-corrections
+
+### Multiple runs: disagreement regions are the ear queue (第12弾, 2026-12-24)
+
+- Running the same clip through several models/settings buys a
+  reference-free triage signal: where diverse systems disagree,
+  errors concentrate; where they agree, most text is right. It is
+  not proof — agreement is not accuracy, related models share
+  systematic errors, and a unanimous transcript can be unanimously
+  wrong (digits and rare names especially, 第9弾). Diversity is
+  what makes the signal: same model, same settings, new seed is
+  one vote wearing several hats.
+- Compare with `scripts/multi_run_compare.py runs.tsv --watch <term>`
+  (TSV: run_id, family, text). It picks the medoid run as alignment
+  pivot (closest to all others; a pivot, not an authority), aligns
+  every run to it character-wise, merges mismatch intervals into
+  disagreement regions, and votes per region ROVER-style. A strict
+  majority (>half; 2 of 5 is only a plurality, and with 2 runs every
+  disagreement is a tie) is a provisional pick. No strict majority
+  is LISTEN. Regions containing digits or `--watch` terms are
+  LISTEN regardless of the vote: entities are verified per clip
+  (第7弾), never by ballot.
+- All runs from one family prints REVIEW correlated and exits 1
+  even when unanimous. Pairwise disagreement rates and agreement
+  coverage are reported so the ear budget is visible: spend it on
+  LISTEN regions (plus the 第9弾 queue), not on re-listening to
+  agreed text — and do not report the majority transcript's
+  agreement rate as its accuracy.
+- Synthetic worked runs in `examples/multi-run-compare-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://people.csail.mit.edu/joe/sctk-1.2/doc/rover/rover.htm ,
+https://mrhunsaker.github.io/whisper-obs-pipeline/guide/fusion/ ,
+https://mrhunsaker.github.io/whisper-obs-pipeline/guide/comparing/ ,
+https://www.arunbaby.com/speech-tech/0014-multi-model-speech-ensemble/
+
+### Input audio: fix / no-fix decision before decoding (第13弾, 2026-12-24)
+
+- Run `scripts/input_audio_acceptance.py original.wav
+  [--expect-speech]` on the ORIGINAL before any conversion:
+  converting to mono 16 kHz first hides exactly what the check
+  exists to find (dead channel, phase-inverted pair that downmixes
+  to silence, true sample rate, clipping headroom). It measures
+  only; it never modifies audio. Non-WAV containers: convert
+  keeping channels/rate (`ffmpeg -i in -c:a pcm_s16le out.wav`),
+  check, then prep.
+- Fixable in prep (REVIEW): quiet-but-clean level (loudness-
+  normalise, e.g. loudnorm I=-16 TP=-1.5; a distant/quiet passage
+  is the genuine accuracy win), >16 kHz / stereo format (decoder
+  resamples/downmixes anyway — converting is speed and
+  reproducibility, not accuracy), leading/trailing/internal dead
+  air (trim or VAD, 第2弾, keeping an offset note for word
+  timings 第8弾), DC offset, channel imbalance (pick/balance
+  before downmix).
+- Not fixable by prep (FAIL): clipping (full-scale runs; the
+  waveform past 0 dBFS was destroyed at capture and normalising
+  cannot restore it — re-record lower or ear-check loud parts,
+  第9弾), phase-cancelled channels (decode one channel, never
+  average), <=8 kHz bandwidth (consonant band already missing;
+  upsampling invents nothing), no active frames when speech is
+  expected (silence/music-only input hallucinates stock phrases).
+- Denoising is never a default fix: Whisper was trained on noisy
+  web audio and has not seen denoiser artefacts (spectral holes,
+  musical noise), so aggressive cleanup can transcribe worse.
+  High-pass ~80 Hz for rumble is cheap; anything stronger needs
+  an A/B CER check on hand-verified clips before adoption. The
+  noise-floor finding is estimated from quiet-decile frames only
+  when pauses exist; continuous audio gets no floor verdict
+  rather than a guessed one.
+- Synthetic worked runs in
+  `examples/input-audio-acceptance-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://sameralqaisi.me/speech-to-text/techniques/audio-preprocessing-cleaning-input-before-transcription/ ,
+https://aipoint.online/guides/transcription-accuracy-tips/ ,
+https://www.meetmindai.co.in/blog/speech-to-text-audio-preprocessing-guide ,
+https://codezup.com/real-world-applications-of-deep-learning-a-case-study-on-speech-recognition-for-voice-assistants/
+
+### Speaker diarization: DER with its protocol, ear queue without a reference (第14弾, 2026-12-24)
+
+- Diarization answers "who spoke when" with anonymous, recording-local
+  labels; naming them is a separate step, and `SPEAKER_00` in one file
+  means nothing in another. The clustering has to guess the speaker
+  count, and that guess is the root of most errors: too few merges two
+  people into one label, too many splits one person (mic distance,
+  quiet voice). If attendance is known, pass the count
+  (num_speakers / min-max) to the diarizer — it removes the guess.
+  Separate channels per speaker beat all of this when available.
+- Check with `scripts/diarization_acceptance.py hyp.tsv
+  [--ref ref.tsv] [--expect-speakers N] [--max-der 0.15]`
+  (TSV start/end/speaker[/eye]). With a reference it computes
+  DER = (missed + false alarm + confusion) / reference speech after
+  the optimal one-to-one label mapping, printed strict (collar=0) and
+  with a 0.25s boundary collar, overlap scored in both. A DER quoted
+  without collar/overlap protocol is not comparable to any other DER:
+  the collar alone can move it several points, and excluding overlap
+  hides exactly where systems fail. The largest component picks the
+  fix: miss/false-alarm is VAD, confusion is clustering/speaker count.
+- DER is time-weighted, so it under-weights what a transcript reader
+  notices: a 0.3s back-channel given to the wrong speaker flips who
+  said it and barely moves DER, and wrong-speaker words concentrate
+  at turn boundaries (first/last words) and short interjections,
+  where embeddings are unreliable. Keep the ear queue even when DER
+  passes: short turns (<0.5s), rapid A-B-A flips, overlaps in
+  supposedly exclusive output, a minor label totalling <2s/<2%
+  (brief speaker vs split vs noise), and count mismatch vs known
+  attendance are flagged; unchecked flags are PENDING, ear ng FAIL.
+- Without a reference nothing proves the labels: every speaker
+  change needs an ear check (merged ±1s windows are printed) before
+  the result is trusted, and the honest claim is "the risky spots
+  were closed by ear", not "speakers are correct". Assign speakers
+  per word, not per Whisper segment — a segment can span a speaker
+  change and a majority-overlap join gives the whole segment to one
+  side (word timings, 第8弾).
+- Synthetic worked runs in
+  `examples/diarization-acceptance-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://sourcex.si/ai-data/audio/diarization-error-rate-evaluation-test-set ,
+https://memozero.io/en/glossary/diarization-error-rate-der/ ,
+https://sameralqaisi.me/speech-to-text/techniques/speaker-diarization-who-said-what/ ,
+https://docs.pyannote.ai/tutorials/how-to-diarize-audio
+
+### Verbatim master vs edited layer: close the derived layer by diff (第15弾, 2026-12-24)
+
+- Keep two layers and never let the readable one replace the record:
+  full verbatim (fillers, false starts, repetitions, non-speech tags)
+  is the master; clean verbatim (disfluencies removed, wording and
+  grammar as spoken) and edited (grammar tidied for a reader) are
+  derived. The edited layer can always be rebuilt from the master;
+  the reverse is impossible, and the disfluencies it deletes are
+  often the uncertainty signal itself. Declare the style before
+  anyone quotes or scores a layer — the same audio scored against
+  the three layers gives three different error rates, and scoring
+  against a cleaned layer flatters the model by exactly the fillers
+  removed. An edited transcript is a legitimate document and an
+  illegitimate quotation.
+- Close the derived layer against the master with
+  `scripts/edit_layer_check.py verbatim.txt edited.txt
+  --style clean|edited [--claim transcript|quote|summary]
+  [--watch TERM ...] [--eye ok|ng]`. FAIL: digit sequences change
+  (multiset, commas/full-width normalised), a watch term (proper
+  noun / coined word, 第5・11弾 lists) changes count, edited layer
+  claimed as a quote, eye=ng. REVIEW: negation markers change count
+  (a dropped ない/not flips the claim; a dropped false start or
+  repetition can do it legitimately — a human decides which),
+  certainty hedges disappear (たぶん/くらい/maybe/about: removing
+  hesitation reads as adding confidence), question marks disappear,
+  content is inserted that is not in the master (new words are new
+  claims), or >30% of the master was deleted (summary territory —
+  label it summary). Undeclared style or unchecked REVIEW items are
+  PENDING; eye=ok closes REVIEWs but never a FAIL.
+- The marker lists are screens, not parsers: ない inside other words
+  and double negatives will flag, and flagged means a human looks.
+  Kanji/kana numerals are not compared here (第7弾 normalisation
+  owns format) — use digit form in both layers or close by eye.
+  Self-corrections deserve a deliberate choice, not a default: clean
+  practice keeps only the repaired version, which silently discards
+  the abandoned first answer; when the repair itself is the
+  information, keep both in the master and note it in the layer.
+- Synthetic worked runs in `examples/edit-layer-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://www.audiomoo.com/en/glossary/verbatim-transcription/ ,
+https://montage.app/blog/verbatim-vs-clean-verbatim ,
+https://www.speechdata.ai/blog/verbatim-vs-clean-verbatim-transcription ,
+https://www.assemblyai.com/blog/verbatim-transcription-api
+
+### Subtitle file delivery: SRT/WebVTT format acceptance (第16弾, 2026-12-24)
+
+- Content and format are separate gates: reading speed / lines / safe
+  area are media telop acceptance (media第6弾) and sync against word
+  timings is 第8弾; this layer closes whether the delivered file
+  parses at the destination at all. Renaming is not converting: SRT
+  has no header, always writes HH:MM:SS,mmm with a comma, and numbers
+  cues from 1; WebVTT requires the WEBVTT signature on line 1, uses a
+  dot, may omit hours, and alone supports cue settings, NOTE/STYLE/
+  REGION blocks and voice/class tags (all dropped or shown literally
+  in SRT). A tolerant local player accepting a file proves nothing
+  about a strict upload parser — that gap is where these faults hide.
+- Check with `scripts/subtitle_file_acceptance.py file.srt|file.vtt
+  [--duration SEC] [--expect-cues N] [--allow-overlap]
+  [--player ok|ng]`. FAIL: invalid UTF-8 / UTF-16 / U+FFFD / NUL
+  (SRT declares no encoding, so the player guesses and Japanese
+  becomes mojibake), format-vs-extension mismatch, missing WEBVTT
+  header, wrong millisecond separator, missing SRT hours,
+  minutes/seconds >= 60, missing cue index, no cues, empty cue text,
+  end <= start, starts out of order, a timing line inside cue text
+  (missing blank line merged two cues), "-->" in text, last cue
+  ending after the media duration (timings made against another cut
+  or frame rate), player ng. REVIEW: UTF-8 BOM (can eat cue 1 / the
+  header in strict parsers; "only the first subtitle is missing"),
+  mixed or lone-CR line endings, SRT index gaps/duplicates,
+  non-standard SRT coordinates, unknown VTT settings, duplicate VTT
+  identifiers, unclosed tags, bare "&" in VTT, undeclared overlaps
+  (declare --allow-overlap for intended two-speaker overlap),
+  inter-cue gap under two frames, exact duplicate cues, no trailing
+  blank line, last cue ending before half the media duration.
+- Undeclared --duration is PENDING: the last cue's end is known but
+  unchecked against the media. REVIEW items close only with a
+  target-player/upload check (--player ok), never with "it opened
+  here". Save UTF-8 without BOM as the default delivery form.
+- Synthetic worked runs in
+  `examples/subtitle-file-acceptance-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://localsrt.com/guides/srt-vs-vtt-format-comparison ,
+https://www.audiomoo.com/en/blog/srt-file-format/ ,
+https://subtitling.net/guides/srt-file-errors ,
+https://fixsubtitles.com/guides/srt-format/
+
+### Segment timestamp integrity acceptance (第17弾, 2026-12-24)
+
+- Segment times are decoder predictions, not measurements: Whisper
+  emits timestamp tokens alongside text, so a plausible transcript can
+  sit on a displaced time axis. Drift concentrates after long
+  non-speech spans (the decoder loses the axis while the text stays
+  plausible), inside the 30s window, and on hallucinated segments,
+  which receive plausible-looking times. Tidy, monotonic times are
+  therefore necessary and nowhere near sufficient; subtitle-grade
+  timing still needs word sync (第8弾) or forced alignment, and any
+  axis claim needs ear spot-checks at the boundaries.
+- Close the structural layer with
+  `scripts/segment_timestamp_acceptance.py result.json
+  [--duration SEC] [--expect-speech] [--min-coverage 0.5]
+  [--allow-overlap] [--ear ok|ng]` on transcribe_audio.py JSON.
+  FAIL: negative start, end <= start, starts out of order, ending
+  >0.5s past the media duration (other cut, or a hallucinated tail
+  placed after the audio), overlap >1s, word times backwards or
+  >0.3s outside their segment, >25 chars/sec (text compressed onto
+  time it cannot be spoken in), empty result or coverage under half
+  the declared floor under --expect-speech, ear ng. REVIEW: smaller
+  overlaps (chunk-merge duplicates; declare --allow-overlap only for
+  a schema that really keeps overlapping speech), ending slightly
+  past duration, segments over the 30s window (they span pauses and
+  their inner timing is fiction), 15-25 chars/sec, empty-text spans,
+  exact duplicates, word times slightly outside, and head/tail gaps
+  or low coverage under --expect-speech (missing head/tail, or the
+  axis drifted). No known duration is PENDING: bounds and coverage
+  are unchecked.
+- Never repair by sorting, clamping or de-overlapping until the
+  numbers look tidy: that destroys the evidence of which run or merge
+  produced them. REVIEW closes only with --ear ok after listening at
+  the flagged windows; ear ok never closes a FAIL, and if listening
+  shows the declaration (--expect-speech, --min-coverage) was wrong,
+  fix the declaration in the plan, not the verdict.
+- Synthetic worked runs in
+  `examples/segment-timestamp-acceptance-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://sameralqaisi.me/speech-to-text/techniques/word-level-timestamps-and-subtitle-generation/ ,
+https://deepwiki.com/SYSTRAN/faster-whisper/6.2-advanced-features ,
+https://sumguy.com/faster-whisper-vs-whisperx/ ,
+https://ar5iv.labs.arxiv.org/html/2307.15493
+
+### Non-speech event annotation acceptance (第18弾, 2026-12-24)
+
+- Laughter, applause and music are meaning a word transcript drops,
+  and also where ASR invents text: Whisper learned caption vocabulary
+  ([music], (dramatic music), *laughs*) from subtitled web audio, so
+  over silence/music it emits those tags or outro stock phrases
+  ("thank you for watching") at ordinary confidence, and its
+  no-speech skip fires only when no_speech_prob is high AND
+  avg_logprob is low — a fluent stock phrase cancels the skip. The
+  event layer therefore keeps real events with times and stops
+  hallucinated text/tags entering the record as if heard. This is
+  distinct from 第2弾 (decode settings that prevent hallucination)
+  and 第9弾 (which segments to re-listen to): here the annotation
+  itself is the deliverable being accepted.
+- Decide before annotating: a closed label list (free text drifts —
+  laugh/laughs/laughter/audience laughing become four classes; new
+  labels enter deliberately or as other:<name>), the offset rule
+  (sound stops vs falls below background), and a gap-merge rule for
+  burst sounds (claps <0.4s apart are one applause). Events are
+  polyphonic — laughter/music overlapping speech is normal and never
+  a FAIL by itself. Wording follows SDH practice: square brackets,
+  lowercase, name the source ([dog barking], not [noise]), present
+  tense, only sounds that change understanding; subjective modifiers
+  ([dramatic music]) are interpretation, not observation. Singing
+  carries lyrics = speech: transcribe the words, do not file as
+  music. Music under 5s is kept in annotation but usually omitted
+  at the SDH caption layer — decide there, not by deleting here.
+- Close with `scripts/non_speech_event_acceptance.py events.tsv
+  [--duration SEC] [--segments result.json] [--expect-events]
+  [--ear ok|ng]` (TSV: start, end, label, source ear|detector|asr,
+  confidence, ear). FAIL: end <= start, negative start, ending
+  >0.5s past duration, label outside the closed list, exact
+  duplicate, confidence outside 0..1, ear ng, a stock outro phrase
+  filed as an event, and — with --segments — stock-phrase speech
+  lying wholly inside a music/silence span. REVIEW: source=asr (a
+  decoder-emitted tag is guessing, not detection), confidence <0.5,
+  undeclared source, generic label, subjective modifier, event
+  <0.1s (coughs excepted), same-label overlap or <0.4s gap,
+  short music, singing, non-stock speech wholly inside music/
+  silence. PENDING: no duration, REVIEW/asr/low-confidence without
+  ear confirmation, --expect-events with an empty list (absence of
+  events is itself a claim).
+- REVIEW closes only by listening at the flagged windows (--ear ok);
+  ear ok never closes a FAIL. Do not silently delete asr tags:
+  keep them flagged, then decide — deletion destroys the evidence
+  of what the decoder did over non-speech (same principle as 第17弾).
+- Synthetic worked runs in
+  `examples/non-speech-event-acceptance-2026-12-24.md`.
+
+Sources collected 2026-12-24 via Google search:
+https://tsvinc.dev/posts/whisper-hallucinates-on-silence/ ,
+https://soniox.com/wiki/asr-hallucinations ,
+https://accord-eyes.ai/guides/audio-annotation ,
+https://captioai.app/blog/what-are-sound-descriptions-in-captions
