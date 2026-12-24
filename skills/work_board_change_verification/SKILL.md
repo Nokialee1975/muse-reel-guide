@@ -30,6 +30,38 @@
 
 - State how the rule treats edge cases the data already contains, such as a repeated person, a reply to a reply, an unknown name and a priority item that also matches a deferral rule.
 
+## Collect the full source set, not the first page
+
+- Measure how many items a list endpoint actually returns per page; a requested page size is not evidence. One platform returned 4 posts per page even when 50 were requested, so merging only the first page into the previous post list silently dropped every post in between.
+
+- Page with the cursor until the results overlap IDs already known, or at least until the whole window that can carry board items is covered. Never merge only the first page into a stored list.
+
+- Diff the collected ID set against the previous set, record the difference, and make sure items under the new IDs are actually collected. A gap in the ID sequence is a collection failure, not an absence of items.
+
+- If paging stops early (cursor failure, error, cap reached), report the collection as incomplete instead of presenting the partial board as current.
+
+## Pin eligibility before importing an outside list
+
+- Pin the inclusion rule in operational terms before importing any cards from an outside list. A label such as strong, active or dormant does not settle who counts, so state the account or person types included and excluded, such as personal accounts only against official, shop, group and media accounts, and what happens to entries that cannot be classified.
+
+- Classify a sample of the source against that rule before the bulk import, and show the split when the rule is still a guess. Importing the first batches and redefining eligibility afterwards leaves ineligible cards on the board and work already done against the wrong set.
+
+- Normalize the source before counting it. Split rows that carry several accounts or items, deduplicate by the stable handle or ID, and separate rows that are descriptions rather than entries at all.
+
+- Keep unclassifiable entries in their own bucket and verify them through a source the user allows, such as public web search when direct platform checks are off limits. Never guess an unknown into the eligible set, and leave it marked unconfirmed when no allowed source settles it.
+
+- Reconcile the arithmetic in the report, from source rows through split entries to eligible, excluded, duplicate, non-entry and unconfirmed counts, so a changed total is explained rather than discovered later.
+
+## Inject cards in bounded, resumable batches
+
+- Test one small batch of cards first, then inject the rest in bounded batches with progress recorded after each batch, instead of one full-list payload.
+
+- Treat a timeout on card injection as an unknown outcome, not a failure. Read the live board and its counts before retrying, so cards that did land are not duplicated and progress made on the board in the meantime is not overwritten by a stale snapshot.
+
+- When full card bodies make the payload time out, shorten only the displayed body to an excerpt and keep the draft, links, state and image intact, with the full text kept in the local source. Say plainly that the board shows an excerpt, and never let the shortening blank a field.
+
+- Verify the finished tab against the batch arithmetic, including that no empty cards were created and that done and remaining counts still add up after the retry.
+
 ## Verify what the user will actually see
 
 - Open the finished board and work it as the user would, scrolling into the middle of a long card and on to the next card, instead of trusting a successful build.
@@ -46,7 +78,7 @@
 
 - Perform one ordinary action on a card in a non-default tab and confirm the board stays on that tab or remembers the last tab opened, instead of bouncing back to the all-items tab after every action.
 
-- Reconcile list eligibility against the current source before presenting a list, so a dormant-follower list holds only people who are still followers and anyone already outside is marked confirmed or removed. Keep ineligible entries out of the remaining count.
+- Reconcile list eligibility against the current source before presenting a list, under the same pinned rule used at import, so anyone now outside it is marked confirmed or removed and kept out of the remaining count.
 
 - Open done cards after every refresh and confirm their original text and draft still render. Matching remaining and done counts alone never proves an update preserved the cards, because an empty overwrite keeps the counts while blanking the content.
 
@@ -55,7 +87,9 @@
 ## Verify the revision is the one rendered
 
 - Give every revised image, video or sheet a new file name (`_v2`, `_v3`, …) before attaching or seeding it. Replacing a file at the same name and path can leave the client showing the old version, so the fix looks unapplied even when the bytes on disk changed.
+
 - After a revision, compare what renders against the new file, not against your memory of the old one: check a visible detail that only the revision has, or the rendered asset's size or hash when the board exposes it.
+
 - When the user reports a revision still looks unchanged, treat stale rendering as the first suspect and re-send under a fresh name before redoing the work itself.
 
 ## Act on the exact item the board names
