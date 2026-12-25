@@ -10,6 +10,12 @@
 
 - Keep an explicit series authorization inside its stated terms, such as its account, cadence, item set and per-post approval step. A series authorization never extends to a different post, account or series.
 
+## Announce the AI label after a Muse post
+
+- When a post goes out through Muse or a command line connector, check whether that route can set the platform AI content label. Where it cannot, say in every posting report that the label still needs adding by editing the post in the platform app, and name the post it applies to. The announcement is part of the report, not an optional reminder, because the user cannot see the missing label from the report alone.
+
+- Never claim a past post has or lacks the label when the connector read returns no label state. Say the label could not be confirmed that way, and hand over a short check list of the posts made through Muse instead, so the user checks the edit screen in the app rather than trusting an unverifiable verdict.
+
 ## Available connectors
 
 - Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.

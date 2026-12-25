@@ -40,6 +40,10 @@
 
 - If paging stops early (cursor failure, error, cap reached), report the collection as incomplete instead of presenting the partial board as current.
 
+- Include older unreplied items inside the agreed lookback window, not only items newer than the last refresh. A fresh-only window drops replies that were missed once and then age out of every later collection, so state the lookback in the refresh instructions and check an item older than a day still lands on the board.
+
+- Write a corrected collection rule into the refresh instructions of every platform it applies to, and read each one back. Fixing the platform where the gap was found leaves the same first-page merge running on the others.
+
 ## Pin eligibility before importing an outside list
 
 - Pin the inclusion rule in operational terms before importing any cards from an outside list. A label such as strong, active or dormant does not settle who counts, so state the account or person types included and excluded, such as personal accounts only against official, shop, group and media accounts, and what happens to entries that cannot be classified.

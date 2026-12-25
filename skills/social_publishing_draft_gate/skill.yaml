@@ -14,11 +14,14 @@ skill_improvement:
   - message:4a1e0a11-d5cf-4427-b925-7045a5fd0e36
   - message:f16ee048-89e6-4b42-9954-f1b22803b8ff
   - message:d13e4d3d-0ddb-4b0e-96b1-fa82bab714d5
+  - message:22caf6a2-bf7b-4b20-9f2d-3109f719b920
+  - message:112d763e-8632-45e9-9084-61264624cce1
+  - message:9123434f-0100-49cf-a004-d951470a6612
   measurement:
     proxy_metric_id: draft_only_posting_gate_rate
-    success_criterion: Over the 30 day window, social draft and post-pack tasks that use the amendment stop at the draft and name that stopping point, publish only on an explicit post or schedule request with a clear destination, and keep any series authorization inside its stated terms, with zero posting flows started from a draft request, a polite go-ahead or approval of the wording alone. Fewer than two draft tasks in the window makes the verdict inconclusive and the amendment stays.
+    success_criterion: Over the 30 day window, social draft and post-pack tasks that use the amendment stop at the draft and name that stopping point, publish only on an explicit post or schedule request with a clear destination, and keep any series authorization inside its stated terms, with zero posting flows started from a draft request, a polite go-ahead or approval of the wording alone. Every posting report for a post made through a route that cannot set the platform AI label announces that the label still needs adding in the app, and no label verdict is claimed when the connector returns no label state. Fewer than two draft tasks in the window makes the verdict inconclusive and the amendment stays.
     window_days: 30
   needs_review: false
-  rationale: 'On 2026-12-17 a caption draft for X was taken as a posting instruction and a browser post was started before the user stopped it, asking who had told it to post and pointing out that only a draft had been requested. The shipped social_publishing skill says a liked draft stays a draft until the user asks to post, but it does not name the exact signals that were misread here, namely a polite go-ahead, approval of wording, an image choice and conversational flow, nor the stopping point to state, nor the boundary of an explicit series authorization. This amendment adds only that gate beside the base skill.'
-  review_after: '2027-01-17T10:01:00+09:00'
-  reviewed_at: '2026-12-18T10:01:00+09:00'
+  rationale: 'On 2026-12-17 a caption draft for X was taken as a posting instruction and a browser post was started before the user stopped it, asking who had told it to post and pointing out that only a draft had been requested. The shipped social_publishing skill says a liked draft stays a draft until the user asks to post, but it does not name the exact signals that were misread here, namely a polite go-ahead, approval of wording, an image choice and conversational flow, nor the stopping point to state, nor the boundary of an explicit series authorization. This amendment adds only that gate beside the base skill. On 2026-12-24 the user noticed posts made from Muse carry no AI label, said the label must be added by editing and that announcement must always be made, then asked whether other posts had missed the label. The connector read returned no label state even for a post already labelled, and the web interface offered no edit entry, so a check list for the app was handed over instead. The amendment taught the draft gate but not the per-report label announcement or the unverifiable label verdict, so those steps were added.'
+  review_after: '2027-01-24T01:45:00+09:00'
+  reviewed_at: '2026-12-25T01:45:00+09:00'
