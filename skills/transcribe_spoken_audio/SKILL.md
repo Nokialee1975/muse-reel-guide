@@ -1,68 +1,4 @@
-# Transcribe Spoken Audio
-
-Two uses share this skill. Pick the part that matches the job; the transcription
-settings in Part B (silence hallucination, local runtime, resumable batch) also
-apply to Part A batch work.
-
-## Part A — Published podcast / reel audio to corrected transcripts
-
-## Pick the capture route
-
-- For a published podcast, pull the audio from its public RSS feed or a direct mp3 link. Anonymous download is enough for most feeds.
-
-- For Instagram reels, anonymous download returns 403, so ask the user for a session cookies file in Netscape format scoped to instagram.com. Pass it to `yt-dlp` with `--cookies` and download only the user's own media.
-
-- Treat any session credential as one time and scoped. Never print or echo the file contents, and delete the file the same day its job finishes.
-
-- When neither route works, fall back to the user's screen recording transcribed elsewhere and format that text yourself. Never claim to read a chat history you have no connector for.
-
-## Pilot one episode first
-
-- Format a single episode as the pilot before batching the rest: a speaker-labeled transcript, a corrected archive entry, and a short summary. Get the user's approval on the pilot.
-
-- Keep the episode's management unit the way the user defined it, such as episode numbers or dates. Ask once if it is not already recorded.
-
-## Transcribe in batches
-
-- Convert each file to 16 kHz mono wav with `ffmpeg`, then transcribe with faster-whisper using `WhisperModel("small", device="cpu", compute_type="int8")` with the language set, beam size 5, and VAD on. CPU-bound work runs serially.
-
-- Skip any item whose output text file already exists and is non-empty, so a rerun resumes where it stopped. Log each failure with its item and continue with the next one.
-
-- Save both a plain text transcript and an srt file per item, plus a small results file with duration, character count, and status. Delete the intermediate audio files after each item finishes.
-
-## Format, correct, and file the results
-
-- Write long formatted output in chunks. A single oversized write hits the output limit and aborts the run.
-
-- Expect raw transcripts with no punctuation or speaker labels, and misheard proper nouns. Correct names against known cues such as the episode title or an in-episode correction, and say which cues you used.
-
-- Store the full transcript in the agreed long-form archive and the short summary where the user browses. Do not invent a new storage layout each run.
-
-## Available connectors
-
-- [Spotify](/opt/hatch/connectors/spotify/CONNECTOR.md) for listing the user's podcast shows and checking published episodes.
-
-- [Google Docs](/opt/hatch/connectors/google_docs/CONNECTOR.md) for reading and appending the long-form transcript archive.
-
-- [Google Drive](/opt/hatch/connectors/google_drive/CONNECTOR.md) for the audio folders and export files.
-
-- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
-
-- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
-
-## Websites
-
-- [Spotify for Creators](https://creators.spotify.com/) exposes a show's public RSS feed, which gives direct audio links for published episodes. Carry the feed URL into the download step and verify each episode's audio URL before transcribing.
-
-## Alternatives for better results
-
-- When the user speaks new episodes regularly, offer a standing schedule that checks for new audio and transcribes it quietly, reporting only what was added.
-
-- When the user already keeps a transcripts folder with a batch script, reuse that script and its settings instead of inventing new ones.
-
-- For a meeting rather than a show, use [Meeting Follow Up](/opt/muse/skills/meeting-follow-up/SKILL.md), which turns recordings into decisions and action items instead of full transcripts.
-
-## Part B — Transcribe generated narration and check it against the script
+# Transcribe spoken audio and check it against the script
 
 Use this after generating narration or a talking clip, to verify what was
 actually said. Script-side checks before generation live in
@@ -809,3 +745,266 @@ https://tsvinc.dev/posts/whisper-hallucinates-on-silence/ ,
 https://soniox.com/wiki/asr-hallucinations ,
 https://accord-eyes.ai/guides/audio-annotation ,
 https://captioai.app/blog/what-are-sound-descriptions-in-captions
+
+### Spoken fact claims + correction ledger acceptance (第19弾, 2026-12-26)
+
+- Media 第18弾 closes the script's source table before generation;
+  this closes the delivered end: what the generated voice actually
+  said. A transcript proves wording only after someone listened at
+  the timestamp (ASR invents plausible words over music/silence,
+  第18弾), and accurate wording does not make a claim true — truth
+  was the source table's job. Here every factual claim in the speech
+  must trace to a script claim row, delivery must not strengthen it
+  (多くの spoken as 全部, 980円 spoken as 1980円), and generation
+  must not add claims. Distinct from 第1弾 CER (character fidelity:
+  one added absolute sentence is a small CER and the only false
+  claim in the piece) and 第15弾 edit layers (cleanup changing
+  meaning): this is claim traceability of the spoken text.
+- Close with `scripts/spoken_claim_acceptance.py spoken.csv
+  --script-claims claims.csv [--corrections corrections.csv]
+  [--transcript transcript.txt]` (columns in the script header;
+  spoken rows carry timestamp, script_claim_id, origin
+  script/added/improvised, heard). FAIL: added/improvised factual
+  claim (universal marker or figure) with no script row, dangling
+  script_claim_id, spoken figures not matching the script claim's
+  figures. REVIEW: universal markers stronger than the script
+  claim's kind, added non-factual line with no row. PENDING: heard
+  unconfirmed, origin undeclared, origin=script without a link,
+  link named but no --script-claims supplied, no timestamp,
+  untagged marker/figure transcript lines (extraction screen, not
+  proof), zero rows without --no-spoken-claims.
+- Post-posting corrections live in a ledger, one row per reported
+  error: reported_date, original_claim as published, correct_fact,
+  source_url, kind (correction = it was wrong / clarification = it
+  was accurate but ambiguous / update = new information; calling a
+  correction a clarification is euphemism), action
+  (correction_posted/caption_fixed/video_remade/deleted), a dated
+  public note where the audience encountered the claim, and status.
+  A row closes only when the ledger is complete and the action
+  landed; closing early is FAIL, still-open is PENDING. Fixing the
+  caption quietly or deleting the post without a public note leaves
+  everyone who already saw it with the wrong fact — silent deletion
+  is REVIEW and never closes a row by itself. A clarification whose
+  figures changed is a correction; a correct_fact identical to the
+  original is a no-op row. Keep the original wording in the ledger:
+  a correction nobody can compare against the original cannot be
+  audited, and repeated rows of the same shape are the pattern that
+  says which part of the pipeline keeps producing the error.
+- Synthetic worked runs in
+  `examples/spoken-claim-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://convertaudiototext.com/blog/fact-checking-from-transcripts ,
+https://voicecut.alphabit.vision/en/blog/journalist-transcript-verification-checklist ,
+https://newscod.blog/corrections-transparency-newsroom-standards-guide ,
+https://dispatch.kilnwp.com/digital-news-corrections-and-updates-policy/
+
+### Language-identification acceptance (第20弾, 2026-12-26)
+
+- The language label conditions everything decoded after it, and a
+  wrong label yields fluent nonsense in the wrong language, not a few
+  errors. Whisper-style detection reads one ~30s window (often the
+  first — music, greeting or silence can decide the whole file), a
+  forced/pinned language produces no probability to check afterwards
+  and masks any other language present, and detection is weakest
+  exactly on short spans (<1s guesswork, 1-3s unreliable), closely
+  related pairs (es/pt, hi/ur, id/ms, da/no…), proper nouns/digits,
+  and code-switched speech, where one label cannot represent the span.
+  第6弾 segment_plan.py plans runs once languages are known; this
+  closes the evidence for each label before decoding trusts it.
+- Declare the candidate set first (--candidates ja,en,ko): restricting
+  to the languages the job can contain is the cheapest accuracy fix,
+  and a detection outside the set is a symptom (music/silence/short
+  span), not a discovery. Then close each span with
+  `scripts/language_id_acceptance.py spans.csv --candidates ...
+  [--mixed-expected]` (mode auto|pinned|inherited, decision vs
+  detected, prob, second_lang/second_prob, speech_sec, expected,
+  pin_source, ear, optional decoded text as a script screen).
+  FAIL: decision outside candidates, claimed-auto override
+  (decision != detected — record it as pinned), pinned contradicting
+  expected, one file-level label for mixed-expected audio, prob
+  outside 0..1 or second_prob > prob, ear ng. REVIEW: auto prob
+  <0.80 (<0.60 is guessing), top-2 margin <0.20, close pair with
+  margin <0.40, speech <1s (inherit/pin instead) or 1-3s without
+  prob >=0.90, detected != expected, detected outside candidates,
+  one auto label over a >30s file (rest unchecked), strong detection
+  (>=0.70 over >=3s) against a pin, pin_source=guess, inherited label
+  on >=3s, decoded-text script majority contradicting the label
+  (kana/hangul screens; Han never convicts ja/zh). PENDING: no
+  candidate set, mode/decision undeclared, auto without prob or
+  speech_sec, pinned/inherited without pin_source, zero spans
+  without --no-language-decision.
+- REVIEW closes only by listening at that span (ear=ok); ear never
+  closes FAIL or a missing declaration. The fix for a weak detection
+  is not re-detecting the same window (same guess, same confidence):
+  lengthen the detection span, restrict candidates, pin from script/
+  speaker/plan, inherit for short replies, or listen. Pin before
+  decoding whenever the language is known outside the audio — and
+  run/record a detection pre-check first if you want any chance to
+  catch a wrong pin, because afterwards there is nothing to check.
+- Synthetic worked runs in
+  `examples/language-id-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://www.sonexlabs.com/blog/whisper-wrong-language-short-clips ,
+https://reson8.live/wiki/spoken-language-id ,
+https://soniox.com/wiki/language-identification ,
+https://gigagpu.com/fix-whisper-language-detection/
+
+### Proper-noun spelling-variant ledger (第21弾, 2026-12-26)
+
+- One entity, one canonical spelling, every observed variant accounted
+  for — and near-names that are not the same entity kept apart. 第5弾
+  allowlist tolerates same-sound spellings when scoring, 第11弾
+  correction ledger promotes repeated corrections, 第7弾 normalises
+  format; this closes identity: which spellings may fold into which
+  canonical form, on what evidence, and which must stay distinct. A
+  false merge (two people/brands folded into one) is costlier and
+  harder to undo than a false split, so similarity and frequency are
+  candidate generators, never merge evidence: the commonest ASR
+  spelling of a rare name is often the wrong one, and edit-distance
+  neighbours (Elisa/Elias) are frequently both real names.
+- Close with `scripts/name_variant_ledger.py entities.csv variants.csv
+  [--transcript FILE]` (entity: canonical/kind/reading/source +
+  source_type official|self|script|reference|memory|guess/
+  do_not_change/distinct_from/checked; variant: relation
+  asr_error|spelling_variant|abbreviation|former_name|alias|
+  distinct_entity|common_word, evidence, occurrences, applied,
+  replace_scope, word_boundary, expanded_first, period). FAIL:
+  distinct_entity/common_word folded in, variant that is another
+  entity's canonical, same variant claimed by two entities, dangling
+  entity_id, global replace of a short/common variant, applied variant
+  still present in the transcript (canonical mentions scrubbed first,
+  so a substring name inside its canonical is not a false hit),
+  checked=ng. REVIEW: canonical from memory/guess, person/coined
+  without a reading, do_not_change without a strong source, homonym
+  canonicals without distinct_from, merge on similarity_only or
+  frequency, case/kana-only difference silently normalised, variant
+  occurring but not folded, global replace, no word boundaries,
+  abbreviation without first expansion, former name without a period.
+  PENDING: kind/source/relation/evidence/replace declarations missing,
+  empty ledger without --no-proper-nouns.
+- Register keep-distinct rows even though nothing is replaced: the
+  ledger also stops a future similarity cleanup from merging them.
+  Canonical spelling is what the person/brand uses, not a majority
+  vote; replacements are whole-token and scoped to this job/manual.
+  REVIEW closes only with checked=ok on the entity; checked never
+  closes FAIL or a missing declaration.
+- Synthetic worked runs in
+  `examples/name-variant-ledger-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://gotranscript.com/en/blog/fix-names-acronyms-brand-terms-ai-transcripts ,
+https://support.rev.com/hc/en-us/articles/39516207669517-Style-Guide-References ,
+https://digitalrelics.uk/posts/named-entity-history/entity-resolution-records ,
+https://qbzz.org/knowledge-graphs/entity-resolution/
+
+### Silence / pause notation acceptance (第22弾, 2026-12-26)
+
+- A gap in a transcript is ambiguous: a real pause, quiet speech the
+  ASR dropped, inaudible speech, music, or an edit that removed time.
+  Unmarked, a long silence reads as continuous speech or missing
+  text; marked with the wrong symbol it claims something false.
+  第2弾 prevents hallucination over silence, 第17弾 checks segment
+  timestamps, 第18弾 annotates non-speech events; this closes the
+  notation layer: each measured gap written down truthfully and
+  consistently. Silence (heard nothing), inaudible (something said,
+  cannot make it out) and omitted (time edited out) are three
+  different facts and never share a notation.
+- Symbols are style-relative and collide: Jefferson (.) is a
+  micropause <0.2s and (1.2) is timed to tenths; Dresing & Pehl
+  (.)/(..)/(...) are ~1/2/3s with digits over 3s; SDH/caption style
+  uses [silence] for extended absence of audio and an ellipsis for a
+  short pause or trailing off. Declare one style per transcript
+  (--style jefferson|dresing_pehl|sdh|plain; undeclared is PENDING)
+  and one annotation threshold (--annotate-from, default 1.0s),
+  applied to every gap or the pause count means nothing.
+- Close with `scripts/pause_notation_acceptance.py pauses.csv
+  --style ... [--duration SEC] [--segments segments.csv]
+  [--transcript FILE]` (position within_turn|between_turns|leading|
+  trailing|within_word, kind, notation as written, measured_by
+  waveform|vad|ear|asr_gap|guess, ear). FAIL: unannotated gap >=3s,
+  written duration not the measured one rounded to nearest at the
+  style's unit (truncating 4.6s to (2)), (.) over a non-micropause,
+  inaudible/omitted/music written as silence, bare [silence] over
+  10s, ellipsis hiding >=3s, pause overlapping declared speech,
+  ear ng. REVIEW: asr_gap-only or guessed durations (an ASR gap is
+  equally dropped quiet speech), tenths without a measurement, bare
+  [silence] at 3-10s or under 0.8s, style-foreign symbols, leading/
+  trailing silence attributed to the speaker, within-word pause
+  marks, threshold inconsistency, transcript notation not in the
+  ledger or vice versa. PENDING: style/position/kind/measured_by
+  undeclared, kind=unknown, unannotated gap at/above threshold,
+  empty ledger without --no-pauses.
+- Displayed durations round to nearest, never truncate, and tenths
+  are claimed only for measured gaps. Position is part of the claim:
+  a between-turns gap is neither speaker's hesitation, lead-in/tail
+  silence is trimmed or marked as such. REVIEW closes only by
+  listening across that gap (ear=ok); ear never closes FAIL or a
+  missing declaration.
+- Synthetic worked runs in
+  `examples/pause-notation-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://helpdesk.amberscript.com/en/transcription-rules-dresing-pehl-full-verbatim ,
+https://helpdesk.amberscript.com/en/new-transcription-guidelines-full-verbatim-2025 ,
+https://sltinfo.com/transcribing-conversation/ ,
+https://www.colorado.edu/digital-accessibility/captioning-service/captioning-quality ,
+https://aiusecases.dev/guides/whisper-hallucinations-on-silence/
+
+### Quote / speaker-attribution acceptance (第23弾, 2026-12-26)
+
+- Every word right, wrong person attached, is still wrong; so is
+  quotation marks around words nobody said in that order. 第14弾
+  closes diarization quality, 第15弾 verbatim-vs-edited layers,
+  第19弾 factual claims against the script source table; this
+  closes attribution. Keep three questions separate: words (what
+  was said), grouping (which voice — diarization's Speaker N is a
+  cluster, not a name), identity (which person — needs self-id, an
+  isolated track/roster mapping, a checked introduction). Content
+  ("Morgan will send it" names a colleague, not the speaker), a
+  meeting display name (a connection, not every voice on it) and
+  voice resemblance alone are not identity evidence. Unattributed
+  is a valid end state: "Unknown speaker" / "speaker uncertain"
+  kept visible beats a plausible name.
+- Close with `scripts/quote_attribution_acceptance.py quotes.csv
+  [--claims claims.csv] [--transcript FILE]` (form
+  direct|paraphrase|summary|inference, quote_marks, edits
+  none|ellipsis|brackets|both, source_segments, attributed_to,
+  speaker_label, identity_status, presented_as, attribution_basis,
+  overlap, nested/inner_attributed_to, reporting_verb,
+  context_checked, claim_id, checked). FAIL: paraphrase/summary/
+  inference wearing quotation marks, direct wording not found in
+  source_text in order outside […] / [brackets], edits=none but
+  quote != source, composite quote from several segments presented
+  as one utterance, numbers changed in paraphrase, a name carried
+  by diarization_only/content_guess/display_name/none, probable/
+  uncertain/unknown presented as definite, unknown-plus-name,
+  verified on weak basis, dangling claim_id, checked=ng. REVIEW:
+  voice_match or introduction identity, overlap attributed
+  definitely to one speaker, hedge dropped in paraphrase,
+  negation lost, strong reporting verb (confirmed/proved/admitted/
+  断言) over paraphrase or uncertain attribution, context
+  unchecked, factual claim with uncertain attribution. PENDING:
+  form/edits/status/basis undeclared, direct quote without
+  source_text, no name and no explicit Unknown label, nested
+  quote without inner owner, claim quoted without context check,
+  quoted transcript lines without a [qN] ledger tag, empty ledger
+  without --no-quotes.
+- Quotation marks promise wording, not truth: omissions take […],
+  insertions [brackets], splices show the join; a paraphrase keeps
+  figures, negation and hedge, and "said" is not upgraded to
+  "confirmed" on the way out. A factual quote links by claim_id to
+  the 第19弾 spoken-claim ledger — the source table proves the
+  fact, this ledger proves who said it and in what words, and an
+  uncertain attribution keeps both uncertainties visible. REVIEW
+  closes only with checked=ok; checked never closes FAIL or a
+  missing declaration.
+- Synthetic worked runs in
+  `examples/quote-attribution-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://paraspeech.com/blog/speaker-diarization-explained ,
+https://www.ollasync.com/blog/how-can-we-verify-speaker-attribution-in-ai-meeting-transcripts/ ,
+https://ecampusontario.pressbooks.pub/academicwritingsuccess/chapter/making-your-quotes-fit/ ,
+https://funfluen.com/learn/guides/attributing-claims-in-english-report-what-someone-said-in-the-morning-show/
