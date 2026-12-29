@@ -46,12 +46,19 @@ from .motion_graphics import (
     reading_hold_seconds, beat_grid, contrast_ratio,
     motion_graphics_reel, cue_sheet,
 )
+from .jp_typography import (
+    ALIGNMENTS, atoms as jp_atoms, balance_lines, choose_alignment,
+    draw_telop, fit_size as jp_fit_size, kinsoku_violations,
+    layout_check as jp_layout_check, strip_display_punctuation,
+    text_width as jp_text_width, wrap_text as jp_wrap_text,
+    choose_font, normalize_spaces, needs_aki, FONT_GUIDE,
+)
 from .svg_io import (
     load_svg_layer, export_default_designs, default_design_path,
     DESIGN_DEFAULTS,
 )
 
-__version__ = "0.37.0"
+__version__ = "0.38.0"
 
 __all__ = [
     "W", "H", "FPS", "DEFAULT_BG", "NAVY", "GOLD", "WHITE",
@@ -96,6 +103,10 @@ __all__ = [
     "plan_scene_timing", "caption_safe_placement",
     "reading_hold_seconds", "beat_grid", "contrast_ratio",
     "motion_graphics_reel", "cue_sheet",
+    "ALIGNMENTS", "jp_atoms", "balance_lines", "choose_alignment",
+    "draw_telop", "jp_fit_size", "kinsoku_violations", "jp_layout_check",
+    "strip_display_punctuation", "jp_text_width", "jp_wrap_text",
+    "choose_font", "normalize_spaces", "needs_aki", "FONT_GUIDE",
     "load_svg_layer", "export_default_designs", "default_design_path",
     "DESIGN_DEFAULTS",
     "RecipeError", "render_recipe", "validate_recipe",
