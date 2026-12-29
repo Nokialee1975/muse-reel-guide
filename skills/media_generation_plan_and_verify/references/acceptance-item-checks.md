@@ -665,3 +665,279 @@ https://creatorlanehq.com/blog/first-three-seconds-instagram-hook-anatomy-2026 ,
 https://heduno.com/guides/creators/write-hooks-that-stop-the-scroll ,
 https://www.snapreelz.com/guides/reels-hook-first-3-seconds ,
 https://zellahq.com/blog/hook-editing-first-3-seconds/
+
+## Script fact claims: source table + counterexample rule (第18弾, 2026-12-26)
+
+- The fact-check procedure (extract claims, match each to a source,
+  counterexample-search all/none/only claims, keep the source table
+  with the script) lives in the reelkit skill; this is the judging
+  side that closes it before generation. One row per factual claim
+  in the plan-time list: claim text as worded, kind
+  (fact/universal/nonexistence/superlative/opinion/prediction),
+  source URL + source_type + checked_date, support verdict,
+  counterexample search record, volatile flag. Split compound
+  sentences first: one sentence can hold a true figure, a false
+  superlative and an unchecked cause, and a single verdict hides
+  which part failed. Pin scope (who/where/when/what is measured)
+  before searching; a claim too vague to pin is a finding, not a pass.
+- A citation existing is not a citation supporting the sentence:
+  `support` is a human declaration after reading the source and
+  comparing number/unit/date/scope/exceptions against the exact
+  wording. Unchecked support is PENDING however official the URL
+  looks; partial support is REVIEW (narrow the script to what the
+  source says); contradicts is FAIL. Weak sources (tertiary/social/
+  unknown) and undeclared source_type are REVIEW: find the primary/
+  official record, and remember ten pages citing one press release
+  are one source, not ten.
+- Universal-class claims (全部/すべて/唯一/必ず/存在しない, all/
+  never/only) cannot close on confirming examples: a recorded
+  counterexample search is mandatory, missing is PENDING, and a
+  counterexample found is FAIL until the wording is weakened or the
+  claim dropped and re-rowed. A universal assertion with neither
+  source nor counterexample search is FAIL outright (the
+  「サブスクは全部カバー」shape). A fact row whose text carries
+  universal markers but was classed fact is REVIEW: reclassify so
+  the rule applies instead of routing around it.
+- Dates are part of fitness: no checked_date is PENDING (the table
+  cannot be re-audited), a future check date is FAIL, volatile
+  claims (prices, service coverage, rankings) go REVIEW when
+  checked >30 days ago or resting on a >180-day-old source, other
+  claims at >365 days. A statement true of last year's data can be
+  false under the same wording today.
+- Opinion/prediction rows are NOTE (only attribution is checkable)
+  unless they embed a figure or year, which is REVIEW: split the
+  embedded fact into its own row; an opinion never launders a fact.
+  Extraction completeness gets a screen, not a proof: with
+  `--script`, lines carrying universal markers or figures must tag
+  a claim id (`[c1]`), untagged is PENDING; zero rows is PENDING
+  unless `--no-factual-claims` declares the extraction pass.
+- Bundled check: `python3 scripts/fact_claim_acceptance.py
+  claims.csv --script script.txt` (columns in the script header).
+  Worked rows in `examples/fact-claim-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://cantivia.com/guides/how-to-fact-check ,
+https://androidexperto.com/how-to-fact-check-ai-research-without-relying-on-its-citations/ ,
+https://jobhuntdaily.com/fact-checking-method-for-experts ,
+https://edukatesingapore.com/2026/09/04/how-editorial-fact-checking-and-source-verification-work/
+
+## Aspect-ratio variants: crop / pad / outpaint acceptance (第19弾, 2026-12-26)
+
+- A variant (4:5 / 1:1 / 16:9 from a 9:16 master) is a new delivery,
+  not a resize: crop discards pixels (9:16→1:1 keeps ~56% of the
+  height, →16:9 ~32%), pad/blur-pad keeps every pixel but shows it
+  smaller, outpaint/re-render invents the new edges, stretch is
+  never acceptable. Decide the variant set at plan time and keep
+  face/text/logo inside the intersection of the planned windows;
+  a variant invented after delivery inherits whatever the master
+  framing left at the edges. (One file's cover crops are 第15弾,
+  its delivery spec 第7弾.)
+- Per variant row: target ratio, method, file size, source_kind,
+  crop window in normalised master coordinates, text_relaid,
+  duration, fps, eye. File ratio off target >1% is FAIL (the
+  platform crops the rest at its own offset); short side <720px
+  REVIEW, <480px FAIL; odd dimensions REVIEW. Every variant is cut
+  from the master, never from another variant (crop-of-crop plus a
+  second lossy encode is REVIEW); undeclared method/source is
+  PENDING.
+- Crop geometry is arithmetic before taste: window ratio must match
+  the target within 2% (else filling the frame scales
+  non-uniformly), kept-area fraction is printed and <35% is REVIEW
+  (pad or re-edit is usually more honest), upscale from kept pixels
+  >1.25x REVIEW and >2x FAIL — a 1080-wide vertical master cannot
+  fill 1920x1080 sharply whatever the exporter claims. Must-survive
+  items (face/text/logo/subject boxes in master coordinates)
+  crossing the window are FAIL, kissing its edge REVIEW, and no
+  items declared is PENDING.
+- Pad honesty: picture-area fraction is printed, <50% REVIEW (small,
+  reads as made for another placement); blur fill must not fake
+  content (hands, text, a second person) at the edges. Outpaint/
+  re-render is always REVIEW: the edges are generated, face/text
+  need re-checking in the variant (第2/4/6弾), and it is never
+  presented as the original framing.
+- Burned-in titles/captions are a separate layer to re-lay per
+  ratio: carried-over text on crop/outpaint/rerender is REVIEW
+  (cut, or under platform UI), undeclared while a text item exists
+  PENDING. A variant changes the frame, never the edit: duration
+  off the master >0.1s REVIEW, >0.5s FAIL (re-approve as a new
+  edit), fps change REVIEW. Eye ok per variant at phone size is
+  required, missing PENDING, ng FAIL; zero variants is PENDING
+  unless --no-variants declares the master ratio the only delivery.
+- Bundled check: `python3 scripts/aspect_variant_acceptance.py
+  variants.csv items.csv --master-width 1080 --master-height 1920
+  --master-duration 20 --master-fps 30`. Worked rows in
+  `examples/aspect-variant-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://framenotion.com/blog/how-to-edit-a-video-ad-for-multiple-aspect-ratios ,
+https://post.mov/articles/resize-a-finished-edit-for-vertical-and-square ,
+https://mediaoptimizationlab.com/designing-reliable-crops-and-focal-rules-for-short-form-social-video/ ,
+https://crispvideo.app/learn/what-is-aspect-ratio/ ,
+https://riffkit.ai/blog/crop-vs-outpaint-vs-rerender-aspect-ratio
+
+## End card: final-frame hold, reading time, series identity (第20弾, 2026-12-26)
+
+- The end card is the last thing read and the frame a paused /
+  finished player keeps showing, so close it on its own: hold time,
+  reading time inside that hold, the handover from the body, and
+  series identity. (Body telop cues are 第6弾, the cover image
+  第15弾, the opening hook 第17弾.) Budget the card inside the edit
+  at plan time — entrance + stable reading time + exit — instead of
+  appending whatever seconds remain.
+- Hold arithmetic: stable hold = hold - entrance - exit; text still
+  animating in or already fading out is not readable time. Hold
+  <1.0s FAIL (a flicker), entrance >0.8s REVIEW, stable <1.0s FAIL.
+  A card ending before the video ends is REVIEW (trailing frames),
+  and final_frame_is_card=no is FAIL: the paused player shows black
+  or a body frame, not the card. Check the literal last frame.
+- Reading time: required stable = max(1.5, 0.8 + weighted_chars/12)
+  over all lines (full-width 1, half-width 0.5). A static card with
+  nothing competing reads faster than subtitles, but a name+handle
+  card still needs ~2s and one carrying a notice/CTA 3s+. Stable
+  under 70% of required FAIL, under required REVIEW; cut lines or
+  lengthen the hold, never shrink the type to fit. >5 lines, a line
+  over 20 weighted chars, or a duplicated line is REVIEW; lines
+  undeclared PENDING.
+- Proportion and platform window: on short-form a hold over both 5s
+  and 25% of the video is REVIEW (padding). For a YouTube end
+  screen the window is platform law: video <25s gets none at all
+  (FAIL), elements live only in the last 5-20s (starting earlier
+  FAIL, hold <5s REVIEW), at most 4 elements (more FAIL). Decide
+  which platform's card this is before editing the outro.
+- Handover: transition undeclared PENDING. Speech running >0.2s
+  into the card REVIEW (talking over it / cut mid-sentence), speech
+  ending after the card FAIL. Audio ending before the card starts
+  REVIEW (the whole card is dead air), audio cut at full level with
+  no fade REVIEW. Undeclared speech/audio ends are noted, never
+  counted as evidence.
+- Identity is exact, not taste: series label / handle against the
+  expected values mismatch FAIL (the wrong series card shipped),
+  missing against an expectation PENDING; across a batch, differing
+  labels/handles REVIEW (series drift). A required disclosure line
+  (e.g. 全部AI) missing FAIL. CTA count >2 REVIEW (choice dilution;
+  one primary action), undeclared PENDING. Text bbox into the
+  platform UI zone (bottom past 0.78, right past 0.94, top above
+  0.04) REVIEW, undeclared PENDING. Eye ok at phone size including
+  paused on the final frame, missing PENDING, ng FAIL; zero rows
+  PENDING unless --no-end-card declares ending on the body.
+- Bundled check: `python3 scripts/end_card_acceptance.py cards.csv
+  --expected-series TEXT --expected-handle TEXT
+  --require-disclosure` (columns in the script header). Worked rows
+  in `examples/end-card-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://www.overseeros.com/blog/how-long-should-on-screen-text-stay-youtube ,
+https://viewgum.com/guides/add-your-logo-and-phone-number-to-short-videos ,
+https://pacinghouse.com/guides/youtube-end-screen/ ,
+https://genflick.com/blog/remotion-kinetic-typography-lower-thirds-branded-closers
+
+## Colour / exposure continuity across cuts (第21弾, 2026-12-26)
+
+- Continuity is judged at the cut, not inside one frame: the same
+  person, room and light must not jump in skin, neutral cast,
+  exposure or clipping at the join, and must not drift from the
+  scene's hero shot a little at a time (adjacent-only checks miss
+  boiling-frog drift). Pick one hero cut per scene at plan time and
+  match every other cut to it, never to an average; correct first
+  (exposure, then white balance on something neutral, then contrast,
+  saturation/hue last), apply the look only after matching. (Face
+  identity across cuts is 第4弾, delivery colour tags 第7弾.)
+- Anchors are measured patches from the delivered file: median skin
+  colour from a face patch, median colour of something that should
+  be neutral (wall/shirt/paper). A whole-frame mean labelled "skin"
+  or "neutral" is REVIEW -- framing and background move it, so it
+  cannot testify. has_skin with no skin patch, or a cut with neither
+  anchor, is PENDING: unmeasured is not unjumped.
+- Skin vs hero and vs previous cut, CIE L*a*b* DeltaE76 >6 REVIEW,
+  >12 FAIL (DeltaE76 just-noticeable is ~2.3 side-by-side under
+  controlled light; face patches across framings are noisier, so
+  bands are looser -- but viewers forgive a wall and never a face
+  turning pink/green at every cut). Neutral patch DeltaE76 >4
+  REVIEW, >8 FAIL; cast vector ((R-B)/mean, (G-B)/mean) moving
+  >0.08 REVIEW, >0.16 FAIL. Continuity is not correctness: a warm
+  look held across every cut is a NOTE, the same cast arriving at
+  one cut is the defect.
+- Exposure: whole-frame luma_mean moving >8 points and contrast
+  spread (p95-p5) moving >15 are REVIEW only -- framing changes
+  both honestly, the eye decides. Clipping is detail deleted, not a
+  look: pixels >=99% over 5% REVIEW, over 15% FAIL; <=1% over 10%
+  REVIEW, over 25% FAIL. Saturation mean moving >0.08 REVIEW only
+  (content confounds). White balance compares in mireds
+  (1,000,000/K), not Kelvin; >20 mired from hero REVIEW, and pixels
+  outrank metadata -- a Kelvin gap whose skin/neutral match stays
+  REVIEW, never FAIL.
+- Within-cut drift (same face patch at start/end, DeltaE76 >6
+  REVIEW, >12 FAIL) is auto white balance / auto exposure hunting
+  mid-shot: lock both, or state the light once in the generation
+  prompt/settings instead of letting each cut re-decide it.
+- An intentional lighting/look/location/time change with a written
+  note downgrades colour/exposure FAILs to REVIEW for the eye to
+  confirm the motivation reads on screen; without a note it is
+  REVIEW itself, and it never downgrades clipping. Eye ok (played
+  across the cut at phone size) closes REVIEWs, never FAIL/PENDING;
+  missing eye PENDING, ng FAIL. Zero rows PENDING unless --no-cuts.
+- Bundled check: `python3 scripts/color_continuity_acceptance.py
+  cuts.csv` (columns in the script header). Worked rows in
+  `examples/color-continuity-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://nolanlabs.io/blog/match-color-between-two-cameras ,
+https://sharpy.live/blog/how-to-colour-match-video-clips ,
+https://academy.filmfreebies.com/video-color-grading/video-scopes/ ,
+https://fixcolor.bennafi.com/delta-e-color-difference-measurement-guide/ ,
+https://hamed.media/natural-light-for-video-flicker-exposure/
+
+## On-screen text reading time: whole-piece load (第22弾, 2026-12-26)
+
+- Subtitle cues are 第6弾 and the closing card alone is 第20弾;
+  this closes every text element in the piece -- title, callout,
+  panel, lower-third, label, CTA -- including simultaneous load.
+  Eyes read sequentially, so two elements that each pass alone can
+  fail together; per-cue checks never see that.
+- Required stable (settled, fully legible) time = 0.4s orientation
+  + reading, where reading is weighted_chars/8 per second for
+  Japanese large telop-style text (subtitle speed 4/s is 第6弾, a
+  static card with nothing competing 12/s is 第20弾 -- three
+  different contexts, three declared rates, never override toward
+  faster without a stated audience reason) or words/3.0 per second
+  for English (180wpm, the BBC subtitle ceiling; graphics carrying
+  new information read slower than subtitles repeating speech, not
+  faster). Multipliers: new_info x1.25, over motion or speech
+  x1.15, over both x1.3; unfamiliar terms/names/numbers +0.3s.
+  Floor 0.83s (the five-sixths flicker floor), 1.5s for a panel or
+  reference the viewer must inspect. relation (repeats speech vs
+  only carrier), context, and load are plan-time declarations;
+  undeclared is PENDING, never assumed fast. No default rate is
+  invented for an undeclared script.
+- Stable = display - entrance - exit; animating text is not
+  readable time. Stable under 70% of required FAIL, under required
+  REVIEW, and the fix is printed as arithmetic: extend by the
+  deficit, cut to the characters that fit, or split into N
+  sequential chunks. Shrinking the type to fit is never the fix.
+  Word/line-by-word reveal eats the hold from the front: judge the
+  last revealed part by what remains after it appears.
+- Stale is also a defect: stable over max(7s, 2.5x required) is
+  REVIEW (re-reading, dead screen) except reference/CTA, where
+  lingering is the point. A long hold never substitutes for
+  splitting an overloaded element.
+- Across elements: overlapping stable windows form a cluster whose
+  required times sum against the cluster span (over by >30% FAIL,
+  else REVIEW). Speech-repeating text simultaneous with new-info
+  text is REVIEW -- read twice, learn once; drop or stagger one.
+  Three or more texts back-to-back with <0.2s gaps REVIEW (no eye
+  reset; subtitle rows exempt, 第6弾 owns cue gaps, but they still
+  count in overlap load). Total required reading over 60% of the
+  runtime REVIEW: the viewer is watching text, not the picture.
+- Eye ok (watched once, phone size, no pausing) closes REVIEWs
+  only, never FAIL/PENDING; missing eye PENDING, ng FAIL. Zero
+  rows PENDING unless --no-on-screen-text declares a text-free
+  piece.
+- Bundled check: `python3 scripts/reading_time_acceptance.py
+  texts.csv --duration SECONDS` (columns in the script header).
+  Worked rows in `examples/reading-time-acceptance-2026-12-26.md`.
+
+Sources collected 2026-12-26 via Google search:
+https://kinofel.com/blog/how-long-should-text-stay-on-screen ,
+https://takeonekit.com/guides/how-to-write-on-screen-text-and-captions/ ,
+https://www.asendify.co/blog/how-do-i-time-on-screen-text-so-viewers-can-read-it-without-pausing/ ,
+https://spreadkit.app/guides/subtitle-guidelines
