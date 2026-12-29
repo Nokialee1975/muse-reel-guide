@@ -102,6 +102,8 @@
 
 - Fetch the exact file from the ledger or source store when it is not on local disk, and never substitute a local lookalike. Confirm the caption or export name carries the same full ID as the file being sent.
 
+- When a selection is split into separate sets for different destinations, verify the split before posting or reporting it done. Check each set count, that item IDs and file hashes overlap by zero across sets, that each prepared folder matches its selection list in order, and that each caption matches its destination set, then report that distinctness check without waiting to be asked.
+
 ## Report the check, not just the build
 
 - Report what you scrolled, filtered or counted to verify the change, and name anything you could not verify in the rendered board.

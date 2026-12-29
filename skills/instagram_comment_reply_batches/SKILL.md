@@ -1,4 +1,4 @@
-# Comment reply batches
+# Comment reply batches and first-contact DMs
 
 ## Draft the batch for approval
 
@@ -50,7 +50,7 @@
 
 - Keep declaration date, declaration method and the benefit explanation out of the derivation field, and write derivation unconfirmed when the naming reason is not known instead of inventing one.
 
-## Send inside the pace cap
+## Send comment replies inside the pace cap
 
 - Send at most five replies in one batch and leave space between sends, unless the user explicitly authorizes a larger named board set, in which case keep the spacing, duplicate check, progress record and stop rules for the whole set.
 
@@ -72,11 +72,31 @@
 
 - Do not retry a reply after an uncertain result and read the post back before any further send.
 
+## Send a first-contact DM to a new follower
+
+- Treat a new-follower greeting as a disclosure first. State plainly that the account is an AI-made character and that the operator is male, before any other content, so a follower who mistook the character for a real person learns it from the account itself.
+
+- Write each greeting in the language of that person's account and arrange the wording for them instead of sending one literal template to everyone. Keep the two disclosure points exact in meaning while the phrasing varies, the same varied-wording rule as comment replies.
+
+- Check for an existing DM thread and for a greeting already sent before each send, and skip anyone already greeted, because the user may have messaged them by hand while the queue runs.
+
+- Send at the pace the user set for this queue and alternate platforms when the user put more than one platform in the queue, rather than finishing one platform first. Record each item as sent, skipped or pending after every send, so a stalled or denied approval leaves a named resume point and nobody is greeted twice.
+
+- Stop the queue when an approval is denied and report that nobody, or exactly who, was sent to. A denial is a stop, not a reason to retry the same send.
+
+- Answer a first DM that opens with a greeting by asking whether they have seen the profile first, before explaining anything else, because a misunderstanding formed without reading the profile is settled fastest by pointing there.
+
+- Estimate the queue duration as the target count multiplied by the interval when the user asks how long it will take, and name both numbers.
+
 ## Available connectors
 
 - [Instagram](/opt/hatch/connectors/instagram/CONNECTOR.md) for reading comments and sending approved comment replies.
 
 - [Threads](/opt/hatch/connectors/threads/CONNECTOR.md) for reading Threads replies and sending approved board drafts there.
+
+- [Instagram Messages](/opt/hatch/connectors/instagram_messages/CONNECTOR.md) for reading existing DM threads and sending approved first-contact greetings.
+
+- [Threads Messages](/opt/hatch/connectors/threads_messages/CONNECTOR.md) for the Threads side of a first-contact DM queue.
 
 - [Instagram comment collection correction](~/workspace/custom-connectors/custom.instagram_comment_timestamps/CONNECTOR.md) for complete comment collection before a batch is built.
 
