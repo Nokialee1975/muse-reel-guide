@@ -10,6 +10,8 @@
 
 - State who moves what in each cut, including whether the subject touches the garment at all.
 
+- When the format or method changes, such as stills with voice and text becoming a generated moving video, re-derive the settings for the new form instead of carrying the old form settings over by default. Voice source and casting, music, text style and duration assumptions each get decided for the new form and named in the plan or checklist, because a setting that suited the old form can be the wrong complication in the new one.
+
 ## Analyze the reference before you plan
 
 - Watch the reference video body end to end before you write the plan.
@@ -62,9 +64,13 @@
 
 - Verify the returned output against those principles yourself before showing it. A skill existing is not the skill being applied, and when its principles are missing from the output, find why they were not read or not followed and fix that mechanism, not only the instance.
 
+- Before a brief adds any condition that removes or changes an existing element of the material, such as joining silently, dropping narration, or changing duration, audio or on-screen text handling, consult the user once, even when the condition feels like the standard form. Preserve existing elements by default, name in the brief what must survive the join or edit, and treat a standard-form habit as your own choice to confirm, never as the user instruction.
+
 ## Keep the approved script and reference exact
 
 - Count the spoken length before you present a script, in mora or the unit the format uses, and show the count. Never present an estimate as fitting the standard, and shorten or split the scene before generation when the count is over it.
+
+- When the user says a script is boring or not interesting, stop presenting whole rewrites and co-write it one line at a time in the direction they set. Settle each line with them before proposing the next, keep settled lines unchanged, and show the whole script only once the lines are settled, because another full draft repeats the same miss at larger scale.
 
 - Apply a reading notation the user dictates to exactly that fragment, character for character, including which kana are hiragana or katakana and which numbers stay as digits. Leave every other character of the approved script untouched.
 
@@ -226,4 +232,15 @@
 
 - `references/acceptance-item-checks.md` holds the per-item checks for face and identity, face stability, audio segments, telop cues, delivery spec, reference pack, plan versions, defect log, candidate selection, provenance, accessibility, loop seam, cover crops, loudness, opening hook, script fact claims, aspect-ratio variants, end card, colour continuity and on-screen text reading time, with their sources. Open it with `muse.read` when checking a named item. Its worked examples are in `examples/` and its checkers in `scripts/`, named beside each item check there.
 
+- `references/acceptance-identity-and-continuity.md` holds the face identity, face stability and colour continuity checks. Open it with `muse.read` when judging a face item or continuity across cuts.
+
+- `references/acceptance-audio-and-loudness.md` holds the per-segment audio, loudness, true peak and dialogue balance checks. Open it with `muse.read` when verifying audio in a finished piece.
+
+- `references/acceptance-text-and-reading.md` holds the telop cue, on-screen text load and end-card reading time checks. Open it with `muse.read` when checking text timing or load.
+
+- `references/acceptance-delivery-and-platform.md` holds the delivery spec, accessibility, loop seam, cover crop, opening hook and aspect-ratio variant checks. Open it with `muse.read` when checking how the piece lands on its destination platform.
+
+- `references/acceptance-process-and-provenance.md` holds the reference pack, plan version, defect regression, candidate selection, provenance and script fact claim checks. Open it with `muse.read` when checking process records or factual claims.
+
 - `references/image-to-video.md` holds the five-part image-to-video prompt structure, identity lock block, camera move whitelist and blacklist, object continuity and performance size. Open it with `muse.read` when writing an image-to-video prompt or checking a talking hook reel take.
+
