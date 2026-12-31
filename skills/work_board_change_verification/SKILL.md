@@ -14,6 +14,8 @@
 
 - Ask one short question before building when two readings would produce different boards and the current board and the task purpose do not settle which one is meant.
 
+- Before building a selection board, restate its full specification for the user to check and wait for that check before building. Name the candidate pool exactly, such as every failing item against only the subset already judged a certain way, who selects, the user on the board against you selecting for them, what selecting does, such as automatically judging each pick to a named value with a switch between values and deselecting restoring the original judgement, what is excluded, such as already posted items and never-post marks, and the count and destination the selection is for. A selection side effect the user named is part of the specification, never a detail to skip or settle after the board exists.
+
 - Read the project definition of every named item or image type from its source document before labelling board controls or captions, and never infer the meaning from the label alone. Check each label against a real example of that type, because near-synonym types are easy to swap.
 
 - Read the live board state before asserting or questioning counts, judged status or remaining items from memory. The user may have bulk-judged or reset items since your last look, so a mismatch means your remembered state is stale until the live board proves otherwise.
@@ -81,6 +83,8 @@
 - Work every tab, not only the first one. Confirm each tab carries the controls its task needs, such as a button that opens the original post, and that sorting and filtering work there.
 
 - Perform one ordinary action on a card in a non-default tab and confirm the board stays on that tab or remembers the last tab opened, instead of bouncing back to the all-items tab after every action.
+
+- On a selection board, verify selection stability deep in the list, not only at the top. Scroll far down, select several items there, and confirm the view does not jump back to the start, shift as headers or footers appear, or lose picks or the selection count across a re-render, a reload and a board fix. Keep fixed-height or overlay selection chrome so selecting never moves the list under the user, and preserve an in-progress selection through any fix unless the user confirms the set and asks for the next round, which is when posted items leave the candidate pool and the count resets.
 
 - Reconcile list eligibility against the current source before presenting a list, under the same pinned rule used at import, so anyone now outside it is marked confirmed or removed and kept out of the remaining count.
 

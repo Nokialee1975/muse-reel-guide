@@ -24,11 +24,15 @@
 
 - State any part of the reference you could not verify and treat it as unresolved instead of assuming it.
 
+- When the user hands you a prompt, article or post to decompose, explain or take into a skill, retrieve the full source first, including continuation posts in the thread, text inside images and linked prompt text, before naming its structure or parts. Never decompose from the opening lines, caption or preview alone. When the full text cannot be retrieved, say exactly what you could not get and retrieve it another allowed way or ask for it, instead of filling the structure by guess.
+
 ## Confirm understanding and material before assembling
 
 - Resolve a coined or character name to its referent before generating, and state that referent in the understanding and the pre-generation checklist. A name that resembles a famous brand, product or person is not that namesake by default when the user's own character or account context gives it another meaning, so pass the character reference and describe the character itself rather than the namesake. Carry the same referent into how you present the result, including any symbol or emoji, because a symbol from the wrong referent repeats the mistake after the image is fixed. When two referents genuinely fit and no context settles it, ask which one before spending a generation.
 
 - Name the target first in your understanding, including which side of the problem they are on, such as the person sending invitations against the person receiving them. Do not write the scenario from a solution word alone, because reversing the target reverses every scene that follows.
+
+- Name which part of a series piece you are making, such as its opening against its main piece against its end page, and which asset set belongs to that part. Do not carry an adjacent part's graphics, stills or form into the part being made, and do not substitute a different asset pool, such as passed images for dedicated stills, without the user naming that substitution.
 
 - Present a scenario as the literal spoken lines in order, not as an arrow summary of topics. A summary hides wording, length and tone, so the user cannot approve what will actually be said.
 
@@ -152,6 +156,8 @@
 
 - Verify the finished video across its full duration, not from a few stills alone.
 
+- Judge a clip or image, and agree or disagree with the user's judgement of one, only after you have actually viewed it yourself, frames across its duration for a clip, whoever made it. When you have not viewed it yet, say so plainly and view it before answering, instead of nodding along with a verdict about a changed face, movement or quality you have not seen.
+
 - Extract frames from the start, the middle, and the end of each cut, and compare garment size, garment colour, garment shape, subject action, and camera framing across those frames.
 
 - Report any drift, self-action by the subject, collapse, or framing change you find, and do not present a cut as passed when verification found one.
@@ -243,4 +249,6 @@
 - `references/acceptance-process-and-provenance.md` holds the reference pack, plan version, defect regression, candidate selection, provenance and script fact claim checks. Open it with `muse.read` when checking process records or factual claims.
 
 - `references/image-to-video.md` holds the five-part image-to-video prompt structure, identity lock block, camera move whitelist and blacklist, object continuity and performance size. Open it with `muse.read` when writing an image-to-video prompt or checking a talking hook reel take.
+
+- `examples/` holds one dated worked acceptance list per checked item, and `scripts/` holds the matching checker for each. Open the example named beside an item in `references/acceptance-item-checks.md` with `muse.read` when writing that item's acceptance list, and run its checker when closing the item out.
 
